@@ -40,6 +40,8 @@ sfmon_job_success == 0 unless sfmon_job_last_success_timestamp_seconds
 absent(sfmon_job_success{job="monitor_salesforce_limits"})
 ```
 
+These queries filter on SFMon's `job` label, so the scrape config needs `honor_labels: true` ([Quick start](../README.md#3-scrape-it)). Without it, Prometheus overwrites `job` with the scrape job's name and moves SFMon's value to `exported_job`.
+
 With `--once`, a run with failed queries also exits `1`, so CI notices the same failures.
 
 # Built-in Slack alerting (optional, no Alertmanager required)

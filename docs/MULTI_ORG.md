@@ -40,11 +40,12 @@ Run a separate container per org, each with a distinct `ORG_NAME` and `SALESFORC
 # prometheus.yml
 scrape_configs:
   - job_name: sfmon
+    honor_labels: true # keep SFMon's own job and org labels
     static_configs:
       - targets: ["sfmon-prod:9001"]
-        labels: { org: "production" }
       - targets: ["sfmon-uat:9001"]
-        labels: { org: "uat" }
 ```
+
+Each container already labels its metrics with its own `ORG_NAME`, so the scrape config doesn't need to add an `org` label. Setting one there as well conflicts with SFMon's: Prometheus keeps the target label and renames SFMon's to `exported_org`, unless `honor_labels` is on.
 
 Prefer this when you want full process/resource isolation per org (independent restarts, separate resource limits) rather than a shared scheduler.

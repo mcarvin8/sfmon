@@ -82,9 +82,12 @@ Add SFMon to `prometheus.yml`:
 ```yaml
 scrape_configs:
   - job_name: sfmon
+    honor_labels: true # keep SFMon's own job and org labels
     static_configs:
       - targets: ["<host>:9001"]
 ```
+
+`honor_labels: true` matters: SFMon labels its self-monitoring metrics with `job` (the job id) and every metric with `org`. Without it, Prometheus renames them to `exported_job` and `exported_org`, and queries such as `sfmon_job_success{job="monitor_salesforce_limits"}` match nothing.
 
 Want the endpoint encrypted, or readable only by your scrapers? Set `METRICS_TLS_CERT_FILE` and `METRICS_TLS_KEY_FILE` for HTTPS, plus `METRICS_TLS_CLIENT_CA_FILE` for mTLS ([details](https://github.com/mcarvin8/sfmon/blob/main/docs/ENVIRONMENT.md#optional--metrics-endpoint-tls)).
 
