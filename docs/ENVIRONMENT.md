@@ -87,6 +87,7 @@ docker run -d --name sfmon -p 9001:9001 \
 # prometheus.yml
 scrape_configs:
   - job_name: sfmon
+    honor_labels: true # keep SFMon's own job and org labels
     scheme: https
     tls_config:
       ca_file: /etc/prometheus/sfmon-ca.crt       # CA that signed SFMon's certificate
