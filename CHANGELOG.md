@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.1](https://github.com/mcarvin8/sfmon/compare/v4.2.0...v4.2.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* don't fail Apex exception and report export jobs when an org has no event log ([#94](https://github.com/mcarvin8/sfmon/issues/94)) ([90bac9b](https://github.com/mcarvin8/sfmon/commit/90bac9b491dac1b5a8370f4a33abcfeed2b02216))
+* let the Grafana dashboards use any Prometheus data source ([#98](https://github.com/mcarvin8/sfmon/issues/98)) ([3682a2b](https://github.com/mcarvin8/sfmon/commit/3682a2b09be50c2f0b4c1fd2772f78806b8aae4c))
+
 ## [4.2.0](https://github.com/mcarvin8/sfmon/compare/v4.1.0...v4.2.0) (2026-12-18)
 
 
