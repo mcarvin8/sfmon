@@ -2,19 +2,22 @@
 Salesforce Connection Module
 
 This module handles authentication and connection establishment to Salesforce
-organizations using the OAuth2 refresh token flow and Simple Salesforce library.
-It provides secure, token-based authentication via SFDX URL method, with no
-dependency on the Salesforce CLI.
+organizations using Simple Salesforce, with no dependency on the Salesforce CLI.
+Two OAuth 2.0 flows are supported:
+
+    - Refresh token flow, from an SFDX auth URL (force://...)
+    - JWT bearer flow, from a connected app's consumer key, a username and the
+      private key whose certificate is uploaded to the connected app
 
 Functions:
-    - get_salesforce_connection_url: Authenticates and returns a Salesforce connection object
-
-Requirements:
-    - Valid SFDX authentication URL with credentials
+    - get_salesforce_connection_url: Authenticates with an SFDX auth URL
+    - get_salesforce_connection_jwt: Authenticates with the JWT bearer flow
 """
 
 import re
+import time
 
+import jwt
 import requests
 from simple_salesforce import Salesforce
 from simple_salesforce.api import DEFAULT_API_VERSION
@@ -24,6 +27,11 @@ from .logger import logger
 # SFDX auth URL format: force://<clientId>:<clientSecret>:<refreshToken>@<instanceUrl>
 # clientSecret is empty for public/PKCE connected apps (e.g. force://PlatformCLI::<token>@...)
 SFDX_URL_RE = re.compile(r"^force://([^:]+):([^:]*):([^@]+)@(.+)$")
+
+JWT_BEARER_GRANT = "urn:ietf:params:oauth:grant-type:jwt-bearer"
+DEFAULT_JWT_LOGIN_URL = "https://login.salesforce.com"
+# Salesforce rejects assertions that expire more than a few minutes out.
+JWT_LIFETIME_SECONDS = 180
 
 
 def _https_url(url):
@@ -72,12 +80,86 @@ def get_salesforce_connection_url(url):
     if client_secret:
         token_payload["client_secret"] = client_secret
 
-    try:
-        response = requests.post(
-            f"{_https_url(instance_url)}/services/oauth2/token",
-            data=token_payload,
-            timeout=30,
+    return _connect(f"{_https_url(instance_url)}/services/oauth2/token", token_payload)
+
+
+def _jwt_audience(login_url):
+    """Return the aud claim Salesforce expects for a JWT sent to login_url.
+
+    Salesforce only accepts login.salesforce.com or test.salesforce.com as the
+    audience, even when the token request goes to a My Domain URL, so sandbox
+    and scratch org login URLs map to test.salesforce.com and everything else
+    to login. Sandbox My Domains look like acme--uat.sandbox.my.salesforce.com
+    (or acme--uat.my.salesforce.com before enhanced domains); scratch orgs
+    look like name-dev-ed.scratch.my.salesforce.com.
+    """
+    host = login_url.split("://", 1)[-1].split("/", 1)[0].lower()
+    if host == "test.salesforce.com" or ".sandbox." in host or ".scratch." in host or "--" in host:
+        return "https://test.salesforce.com"
+    return DEFAULT_JWT_LOGIN_URL
+
+
+def get_salesforce_connection_jwt(client_id, username, private_key, login_url=None, audience=None):
+    """
+    Connect to Salesforce via the OAuth 2.0 JWT bearer flow.
+
+    Args:
+        client_id: Consumer key of the connected app (or External Client App)
+            that holds the certificate matching private_key.
+        username: Salesforce username to log in as. The user must be
+            pre-authorized for the app (admin-approved users, via profile or
+            permission set).
+        private_key: PEM-encoded RSA private key that signs the assertion.
+        login_url: Where the token request goes: https://login.salesforce.com
+            (default), https://test.salesforce.com, or the org's My Domain URL.
+        audience: The assertion's aud claim. Derived from login_url when
+            omitted (test.salesforce.com for sandboxes, login otherwise).
+
+    Returns:
+        Salesforce connection object
+
+    Raises:
+        ValueError: If a required argument is missing or the key can't sign
+        requests.HTTPError: If Salesforce rejects the assertion
+        KeyError: If expected data is missing from the OAuth response
+    """
+    missing = [
+        name
+        for name, value in (
+            ("client_id", client_id),
+            ("username", username),
+            ("private_key", private_key),
         )
+        if not value
+    ]
+    if missing:
+        raise ValueError(f"JWT bearer login is missing: {', '.join(missing)}")
+
+    login_url = _https_url((login_url or DEFAULT_JWT_LOGIN_URL).strip().rstrip("/"))
+    claims = {
+        "iss": client_id,
+        "sub": username,
+        "aud": audience or _jwt_audience(login_url),
+        "exp": int(time.time()) + JWT_LIFETIME_SECONDS,
+    }
+    try:
+        assertion = jwt.encode(claims, private_key, algorithm="RS256")
+    except (ValueError, TypeError, jwt.PyJWTError) as e:
+        # Don't chain: the original exception can echo key material.
+        raise ValueError(
+            f"Could not sign the JWT with the private key (expected a PEM RSA key): {e}"
+        ) from None
+
+    return _connect(
+        f"{login_url}/services/oauth2/token",
+        {"grant_type": JWT_BEARER_GRANT, "assertion": assertion},
+    )
+
+
+def _connect(token_url, token_payload):
+    """POST token_payload to token_url and build a connection from the result."""
+    try:
+        response = requests.post(token_url, data=token_payload, timeout=30)
         response.raise_for_status()
         token_data = response.json()
 

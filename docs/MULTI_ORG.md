@@ -28,6 +28,8 @@ docker run -d \
   mcarvin8/sfmon:latest
 ```
 
+An org can use the JWT bearer flow instead by setting its suffixed `SALESFORCE_JWT_*` variables, e.g. `SALESFORCE_JWT_CLIENT_ID_PROD`, `SALESFORCE_JWT_USERNAME_PROD` and `SALESFORCE_JWT_KEY_FILE_PROD` ([details](ENVIRONMENT.md#setting-up-jwt)). Each org picks its own flow.
+
 `org_overrides` is optional and lets one org diverge from the fleet-wide `schedules`. An org whose credentials fail to authenticate is logged and skipped at startup — it doesn't block the rest of the fleet. `ORG_NAME` is ignored once `orgs` is set. See **[docs/CONFIGURATION.md](CONFIGURATION.md#fleet-mode--multiple-orgs)** · template **`config.example.fleet.json`**.
 
 # One container per org (alternate)

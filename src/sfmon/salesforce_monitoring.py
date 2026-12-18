@@ -40,6 +40,8 @@ via Prometheus on port 9001.
 Environment Variables Required:
     - SALESFORCE_AUTH_URL: SFDX authentication URL for org (single-org mode; fleet mode
       uses SALESFORCE_AUTH_URL_<ORG_NAME> per org listed in config.json's "orgs")
+    - SALESFORCE_JWT_CLIENT_ID, SALESFORCE_JWT_USERNAME, SALESFORCE_JWT_KEY or
+      SALESFORCE_JWT_KEY_FILE: JWT bearer flow instead of an auth URL
 
 Environment Variables Optional:
     - CONFIG_FILE_PATH: Path to JSON configuration file (default: /app/sfmon/config.json)
@@ -628,7 +630,8 @@ def run_once(job_filter=None):
     if not connections:
         logger.error(
             "No Salesforce org connections could be established. Check "
-            "SALESFORCE_AUTH_URL (or SALESFORCE_AUTH_URL_<ORG> for fleet mode)."
+            "SALESFORCE_AUTH_URL or the SALESFORCE_JWT_* variables (suffixed "
+            "with _<ORG> in fleet mode)."
         )
         return 1
 
@@ -718,7 +721,8 @@ def main():
     if not sf_connections:
         raise RuntimeError(
             "No Salesforce org connections could be established. Check "
-            "SALESFORCE_AUTH_URL (or SALESFORCE_AUTH_URL_<ORG> for fleet mode)."
+            "SALESFORCE_AUTH_URL or the SALESFORCE_JWT_* variables (suffixed "
+            "with _<ORG> in fleet mode)."
         )
     # Initialize APScheduler, sizing the worker pool to the fleet so every
     # org's jobs firing at the same cron tick don't queue up behind each other

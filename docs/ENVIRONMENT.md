@@ -2,15 +2,52 @@
 
 ## Required
 
+Set **one** of these per org: an auth URL, or the JWT bearer variables. If `SALESFORCE_JWT_CLIENT_ID` is set, SFMon uses JWT and ignores `SALESFORCE_AUTH_URL`.
+
 | Variable | Description |
 |----------|-------------|
-| `SALESFORCE_AUTH_URL` | SFDX auth URL (`sf org auth show-sfdx-auth-url --target-org my-org --json > authFile.json`). Format: `force://PlatformCLI::...`. Not used in fleet mode — see below. |
+| `SALESFORCE_AUTH_URL` | SFDX auth URL (`sf org auth show-sfdx-auth-url --target-org my-org --json > authFile.json`). Format: `force://PlatformCLI::...`. |
+| `SALESFORCE_JWT_CLIENT_ID` | Consumer key of the External Client App (or Connected App) that holds your certificate. Setting it switches the org to the JWT bearer flow. |
+| `SALESFORCE_JWT_USERNAME` | Username of the monitoring user. |
+| `SALESFORCE_JWT_KEY` | PEM private key matching the app's certificate. It can be multi-line, or one line with literal `\n` between lines. |
+| `SALESFORCE_JWT_KEY_FILE` | Path to the PEM private key, e.g. a mounted Kubernetes secret. Used instead of `SALESFORCE_JWT_KEY` when both are set. |
+| `SALESFORCE_JWT_LOGIN_URL` | Optional. Where the token request goes. Default `https://login.salesforce.com`. Use `https://test.salesforce.com` for sandboxes, or the org's My Domain URL. |
+| `SALESFORCE_JWT_AUDIENCE` | Optional. Overrides the JWT `aud` claim. By default it's `https://test.salesforce.com` for sandbox and scratch org login URLs and `https://login.salesforce.com` for everything else, which is what Salesforce expects. |
+
+In fleet mode every variable gets the org suffix (`SALESFORCE_JWT_CLIENT_ID_PROD`, `SALESFORCE_JWT_KEY_FILE_PROD`, ...), so orgs can use different flows in the same container. See below.
 
 ### Salesforce authentication
 
-SFMon uses the OAuth refresh-token flow represented by `SALESFORCE_AUTH_URL`. The URL contains a refresh token, which SFMon exchanges for an access token when it connects. If a Salesforce session expires, SFMon reconnects using the configured auth URL; with AWS Secrets Manager enabled, it fetches the secret again on reconnect. This makes the flow suitable for unattended, long-running monitoring, provided the refresh token remains valid and its connected app and user are authorized.
+**Refresh token flow (`SALESFORCE_AUTH_URL`).** The URL contains a refresh token, which SFMon exchanges for an access token when it connects. It's the quickest setup, but the token comes from an interactive `sf org login web`, and it stops working if someone revokes it, if the app's refresh token policy expires it, or if the user's session settings change.
 
-SFMon does not currently use the JWT bearer flow. JWT is also a valid option for unattended services, but it replaces the refresh-token credential with a private signing key, certificate, and additional client and user configuration. The application must still obtain fresh access tokens, and the key and certificate need secure storage, rotation, and monitoring. SFMon's existing refresh-token flow already supports its reconnect behavior and secret-management integration, so JWT would add operational and implementation work without a current need. Consider JWT if your organization's security policy prohibits refresh tokens or requires certificate-based authentication. See Salesforce's [JWT flow guide](https://developer.salesforce.com/docs/platform/sfdx-dev/guide/sfdx-dev-auth-jwt-flow.html) for its prerequisites and limitations.
+**JWT bearer flow (`SALESFORCE_JWT_*`).** SFMon signs a short-lived JWT with your private key and exchanges it for an access token. Nobody has to log in through a browser, there's no refresh token to revoke, and you rotate the credential by uploading a new certificate. It's the usual choice for unattended server-to-server access, and many teams already use it for CI (`sf org login jwt`), so you can reuse that app.
+
+With either flow, SFMon logs in again when a session expires. With AWS Secrets Manager enabled it fetches the secret again on every login.
+
+#### Setting up JWT
+
+1. Generate a key and a self-signed certificate:
+
+   ```bash
+   openssl req -x509 -newkey rsa:2048 -nodes -days 730 \
+     -keyout server.key -out server.crt -subj "/CN=sfmon"
+   ```
+
+2. In Setup, create an **External Client App** (new orgs can no longer create Connected Apps; an existing Connected App works too). Enable OAuth with the `api` scope, turn on **JWT Bearer Flow** and upload `server.crt`.
+3. Under the app's OAuth policies, set **Permitted Users** to *Admin approved users are pre-authorized*, then give the monitoring user access through a permission set or profile assigned to the app. If you skip this, the token request fails with `user is not admin approved to access this app`.
+4. Copy the app's **consumer key** into `SALESFORCE_JWT_CLIENT_ID`. Store `server.key` as a secret and pass it in as `SALESFORCE_JWT_KEY` or `SALESFORCE_JWT_KEY_FILE`.
+
+```bash
+docker run -d --name sfmon -p 9001:9001 \
+  -e SALESFORCE_JWT_CLIENT_ID="3MVG9..." \
+  -e SALESFORCE_JWT_USERNAME="sfmon@example.com" \
+  -e SALESFORCE_JWT_KEY_FILE=/run/secrets/sfmon.key \
+  -v /host/path/server.key:/run/secrets/sfmon.key:ro \
+  -e ORG_NAME="production" \
+  mcarvin8/sfmon:latest
+```
+
+Common errors are logged with Salesforce's response: `audience is invalid` means `SALESFORCE_JWT_LOGIN_URL` or `SALESFORCE_JWT_AUDIENCE` points at the wrong environment (production vs. sandbox), and `invalid_client_id` means the consumer key is wrong or the app hasn't finished propagating (this can take a few minutes after you create it).
 
 ## Optional — runtime
 
@@ -28,6 +65,8 @@ SFMon does not currently use the JWT bearer flow. JWT is also a valid option for
 
 By default, auth URLs come straight from the environment (`SALESFORCE_AUTH_URL` / `SALESFORCE_AUTH_URL_<NAME>`). Setting `SECRETS_BACKEND` fetches them from a secrets manager instead, using the same name as the secret identifier — so switching backends doesn't change how orgs are named anywhere else (fleet mode, `config.json`, logs).
 
+JWT private keys work the same way: with a backend set, `SALESFORCE_JWT_KEY` / `SALESFORCE_JWT_KEY_<NAME>` is read from it (with the same prefix), unless `SALESFORCE_JWT_KEY_FILE` is set. `SALESFORCE_JWT_CLIENT_ID` and `SALESFORCE_JWT_USERNAME` aren't secret and always come from the environment.
+
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `SECRETS_BACKEND` | unset | Set to `aws` to fetch auth URLs from AWS Secrets Manager instead of the environment. Any other non-empty value fails fast with a clear error rather than silently falling back to the environment. |
@@ -35,7 +74,7 @@ By default, auth URLs come straight from the environment (`SALESFORCE_AUTH_URL` 
 
 **AWS Secrets Manager (`SECRETS_BACKEND=aws`):**
 - Requires the `boto3` package. The Docker image includes it by default; pip installs need `pip install "sfmon[aws]"`. If it's missing, SFMon raises a clear error naming the fix instead of an opaque `ModuleNotFoundError`.
-- Store the secret's value as a **SecretString** — the raw SFDX auth URL (`force://...`), not JSON. Binary secrets aren't supported.
+- Store the secret's value as a **SecretString** — the raw SFDX auth URL (`force://...`) or PEM key, not JSON. Binary secrets aren't supported.
 - Region and credentials come from boto3's standard resolution chain (`AWS_REGION`/`AWS_DEFAULT_REGION`, an IAM role, `~/.aws/credentials`, etc.) — no SFMon-specific wiring.
 - Minimum IAM permission: `secretsmanager:GetSecretValue` on the secret(s) SFMon reads.
 - Secrets are fetched fresh on every connect/reconnect (startup and the session-expiry retry path in `query.py`), not cached across the process lifetime — so rotating a secret takes effect on the next reauthentication without a restart.
@@ -68,7 +107,7 @@ Add an `orgs` array to `config.json` to monitor several Salesforce orgs from a s
 }
 ```
 
-Each name in `orgs` resolves to a `SALESFORCE_AUTH_URL_<NAME>` environment variable (uppercased, non-alphanumeric characters replaced with `_`) — e.g. `"prod"` → `SALESFORCE_AUTH_URL_PROD`, `"sandbox-uat"` → `SALESFORCE_AUTH_URL_SANDBOX_UAT`. Every metric is labeled `org="prod"` / `org="sandbox-uat"` accordingly. `org_overrides` is optional and lets one org's schedule diverge from the fleet-wide `schedules` block. An org whose credentials fail to authenticate is logged and skipped at startup — it doesn't block the rest of the fleet. See [CONFIGURATION.md](CONFIGURATION.md) for the full schedule format.
+Each name in `orgs` resolves to a `SALESFORCE_AUTH_URL_<NAME>` environment variable (uppercased, non-alphanumeric characters replaced with `_`) — e.g. `"prod"` → `SALESFORCE_AUTH_URL_PROD`, `"sandbox-uat"` → `SALESFORCE_AUTH_URL_SANDBOX_UAT`. For JWT, use the suffixed `SALESFORCE_JWT_*_<NAME>` variables instead; each org picks its own flow. Every metric is labeled `org="prod"` / `org="sandbox-uat"` accordingly. `org_overrides` is optional and lets one org's schedule diverge from the fleet-wide `schedules` block. An org whose credentials fail to authenticate is logged and skipped at startup — it doesn't block the rest of the fleet. See [CONFIGURATION.md](CONFIGURATION.md) for the full schedule format.
 
 Omitting `orgs` (or leaving it empty) keeps today's single-org behavior unchanged, driven by `SALESFORCE_AUTH_URL` and `ORG_NAME`.
 

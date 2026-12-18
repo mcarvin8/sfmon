@@ -34,7 +34,11 @@ Same one-shot model, packaged as a reusable action so a workflow step can gate o
 | Input | Required | Maps to |
 |-------|----------|---------|
 | `job-id` | yes | `sfmon --once --job <id>` |
-| `auth-url` | yes | `SALESFORCE_AUTH_URL` |
+| `auth-url` | yes, unless using JWT | `SALESFORCE_AUTH_URL` |
+| `jwt-client-id` | for JWT | `SALESFORCE_JWT_CLIENT_ID` (setting it ignores `auth-url`) |
+| `jwt-username` | for JWT | `SALESFORCE_JWT_USERNAME` |
+| `jwt-key` | for JWT | `SALESFORCE_JWT_KEY` (PEM private key; store it as a secret) |
+| `jwt-login-url` | no | `SALESFORCE_JWT_LOGIN_URL` (e.g. `https://test.salesforce.com` for sandboxes) |
 | `org-name` | no | `ORG_NAME` (org label on the metrics) |
 
 | Output | Description |

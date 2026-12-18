@@ -301,7 +301,7 @@ By default SFMon monitors one org (`SALESFORCE_AUTH_URL` / `ORG_NAME`). Add an `
 }
 ```
 
-- Each org name resolves to a `SALESFORCE_AUTH_URL_<NAME>` env var (name uppercased, non-alphanumerics replaced with `_`): `"prod"` → `SALESFORCE_AUTH_URL_PROD`, `"sandbox-uat"` → `SALESFORCE_AUTH_URL_SANDBOX_UAT`.
+- Each org name resolves to a `SALESFORCE_AUTH_URL_<NAME>` env var (name uppercased, non-alphanumerics replaced with `_`): `"prod"` → `SALESFORCE_AUTH_URL_PROD`, `"sandbox-uat"` → `SALESFORCE_AUTH_URL_SANDBOX_UAT`. For the JWT bearer flow, set the org's suffixed `SALESFORCE_JWT_*_<NAME>` variables instead ([ENVIRONMENT.md](ENVIRONMENT.md#setting-up-jwt)).
 - The fleet-wide `schedules` block applies to every org. `org_overrides.<name>.schedules` layers on top for that org only — the same "explicit wins" merge presets use.
 - All the normal opt-in/preset/disable rules still apply; they're just evaluated per org (with that org's override merged in first).
 - Every metric gets `org="<name>"` automatically — no per-collector changes needed.

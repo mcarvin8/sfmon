@@ -49,6 +49,8 @@ sf org auth show-sfdx-auth-url --target-org sfmon-prod --no-prompt
 
 The URL (`force://...`) is a long-lived credential: store it as a secret. The CLI is only needed for this step; SFMon doesn't use it at runtime. The URL is only available for orgs logged in with `sf org login web`.
 
+Rather not depend on a refresh token? SFMon also supports the **JWT bearer flow**: an External Client App with your certificate, plus `SALESFORCE_JWT_CLIENT_ID`, `SALESFORCE_JWT_USERNAME` and `SALESFORCE_JWT_KEY` in place of `SALESFORCE_AUTH_URL` ([setup](https://github.com/mcarvin8/sfmon/blob/main/docs/ENVIRONMENT.md#setting-up-jwt)).
+
 ### 2. Run SFMon
 
 Run the Docker image with the environment variables:

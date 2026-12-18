@@ -203,3 +203,136 @@ class TestGetLatestApiVersion:
                 "https://myorg.my.salesforce.com", "token"
             )
         assert result == connection_sf.DEFAULT_API_VERSION
+
+
+@pytest.fixture(scope="module")
+def rsa_keypair():
+    """A throwaway RSA key pair: (private PEM, public key object)."""
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    pem = key.private_bytes(
+        serialization.Encoding.PEM,
+        serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption(),
+    ).decode()
+    return pem, key.public_key()
+
+
+def _mock_token_response(instance_url="https://myorg.my.salesforce.com"):
+    mock_response = MagicMock()
+    mock_response.raise_for_status.return_value = None
+    mock_response.json.return_value = {
+        "access_token": "jwt_access_token",
+        "instance_url": instance_url,
+    }
+    return mock_response
+
+
+class TestGetSalesforceConnectionJwt:
+    def _connect(self, rsa_keypair, **kwargs):
+        from sfmon import connection_sf
+
+        pem, _ = rsa_keypair
+        args = {"client_id": "consumer-key", "username": "monitor@example.com", "private_key": pem}
+        args.update(kwargs)
+        with (
+            patch("requests.post", return_value=_mock_token_response()) as mock_post,
+            patch("requests.get", return_value=_mock_versions_response()),
+            patch("sfmon.connection_sf.Salesforce", return_value=MagicMock()) as mock_sf_cls,
+        ):
+            result = connection_sf.get_salesforce_connection_jwt(**args)
+        return result, mock_post, mock_sf_cls
+
+    def _claims(self, rsa_keypair, mock_post, audience):
+        import jwt
+
+        _, public_key = rsa_keypair
+        assertion = mock_post.call_args.kwargs["data"]["assertion"]
+        return jwt.decode(assertion, public_key, algorithms=["RS256"], audience=audience)
+
+    def test_posts_signed_assertion_to_login_url(self, rsa_keypair):
+        result, mock_post, mock_sf_cls = self._connect(rsa_keypair)
+
+        assert result is mock_sf_cls.return_value
+        assert mock_post.call_args.args[0] == "https://login.salesforce.com/services/oauth2/token"
+        data = mock_post.call_args.kwargs["data"]
+        assert data["grant_type"] == "urn:ietf:params:oauth:grant-type:jwt-bearer"
+        claims = self._claims(rsa_keypair, mock_post, "https://login.salesforce.com")
+        assert claims["iss"] == "consumer-key"
+        assert claims["sub"] == "monitor@example.com"
+        mock_sf_cls.assert_called_once_with(
+            instance_url="https://myorg.my.salesforce.com",
+            session_id="jwt_access_token",
+            domain="login",
+            version="60.0",
+        )
+
+    def test_assertion_expires_within_minutes(self, rsa_keypair):
+        import time
+
+        _, mock_post, _ = self._connect(rsa_keypair)
+        claims = self._claims(rsa_keypair, mock_post, "https://login.salesforce.com")
+        assert 0 < claims["exp"] - time.time() <= 180
+
+    def test_sandbox_login_url_uses_test_audience(self, rsa_keypair):
+        _, mock_post, _ = self._connect(rsa_keypair, login_url="test.salesforce.com/")
+
+        assert mock_post.call_args.args[0] == "https://test.salesforce.com/services/oauth2/token"
+        self._claims(rsa_keypair, mock_post, "https://test.salesforce.com")
+
+    def test_my_domain_sandbox_url_uses_test_audience(self, rsa_keypair):
+        url = "https://acme--uat.sandbox.my.salesforce.com"
+        _, mock_post, _ = self._connect(rsa_keypair, login_url=url)
+
+        assert mock_post.call_args.args[0] == f"{url}/services/oauth2/token"
+        self._claims(rsa_keypair, mock_post, "https://test.salesforce.com")
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "https://name-dev-ed.scratch.my.salesforce.com",
+            "https://acme--uat.my.salesforce.com",
+        ],
+    )
+    def test_scratch_and_legacy_sandbox_urls_use_test_audience(self, rsa_keypair, url):
+        _, mock_post, _ = self._connect(rsa_keypair, login_url=url)
+        self._claims(rsa_keypair, mock_post, "https://test.salesforce.com")
+
+    def test_my_domain_production_url_uses_login_audience(self, rsa_keypair):
+        url = "https://acme.my.salesforce.com"
+        _, mock_post, _ = self._connect(rsa_keypair, login_url=url)
+
+        assert mock_post.call_args.args[0] == f"{url}/services/oauth2/token"
+        self._claims(rsa_keypair, mock_post, "https://login.salesforce.com")
+
+    def test_explicit_audience_wins(self, rsa_keypair):
+        _, mock_post, _ = self._connect(rsa_keypair, audience="https://custom.example.com")
+        self._claims(rsa_keypair, mock_post, "https://custom.example.com")
+
+    @pytest.mark.parametrize("missing", ["client_id", "username", "private_key"])
+    def test_missing_argument_raises(self, rsa_keypair, missing):
+        from sfmon import connection_sf
+
+        args = {"client_id": "id", "username": "user", "private_key": rsa_keypair[0]}
+        args[missing] = ""
+        with pytest.raises(ValueError, match=missing):
+            connection_sf.get_salesforce_connection_jwt(**args)
+
+    def test_invalid_key_raises_value_error_without_key_material(self):
+        from sfmon import connection_sf
+
+        with pytest.raises(ValueError, match="Could not sign the JWT") as excinfo:
+            connection_sf.get_salesforce_connection_jwt("id", "user", "not-a-pem-key")
+        assert excinfo.value.__cause__ is None
+
+    def test_rejected_assertion_propagates_http_error(self, rsa_keypair):
+        from sfmon import connection_sf
+
+        mock_response = MagicMock()
+        mock_response.raise_for_status.side_effect = requests.HTTPError("400")
+        mock_response.text = '{"error":"invalid_grant"}'
+        with patch("requests.post", return_value=mock_response):
+            with pytest.raises(requests.HTTPError):
+                connection_sf.get_salesforce_connection_jwt("id", "user", rsa_keypair[0])
