@@ -110,8 +110,11 @@ curl http://localhost:9001/metrics</code></pre>
   </ol>
   <pre><code>scrape_configs:
   - job_name: sfmon
+    honor_labels: true   # keep SFMon's own job and org labels
     static_configs:
       - targets: ["&lt;host&gt;:9001"]</code></pre>
+  <p class="muted">Without <code>honor_labels</code>, Prometheus renames SFMon's <code>job</code> and <code>org</code> labels to
+    <code>exported_job</code> and <code>exported_org</code>, and the <a href="alerting/#self">job alerts</a> match nothing.</p>
   <ol class="steps prose" start="4">
     <li><strong>Import the dashboards</strong> from <a href="https://github.com/mcarvin8/sfmon/tree/main/grafana"><code>grafana/</code></a>
       and point them at your Prometheus data source.</li>
