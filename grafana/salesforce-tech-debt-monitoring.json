@@ -5,7 +5,7 @@
         "builtIn": 1,
         "datasource": {
           "type": "grafana",
-          "uid": "cip-o11y-aws-prd-us-west-2-theta"
+          "uid": "-- Grafana --"
         },
         "enable": true,
         "hide": true,
@@ -61,7 +61,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "- 90% and above = Excellent\n- 80%–89% = Very Good\n- 70%–79% = Good\n- 55%–69% = Poor\n- 54% and below = Very Poor",
           "fieldConfig": {
@@ -132,7 +132,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -150,7 +150,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "- 90% and above = Excellent\n- 80%–89% = Very Good\n- 70%–79% = Good\n- 55%–69% = Poor\n- 54% and below = Very Poor",
           "fieldConfig": {
@@ -251,7 +251,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "sfmon_security_health_check_score",
@@ -269,7 +269,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "",
           "fieldConfig": {
@@ -425,7 +425,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -511,7 +511,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Apex classes & triggers developed by FTE in production running on API version 50.0 and older.",
           "fieldConfig": {
@@ -635,7 +635,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -653,7 +653,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -777,7 +777,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Tracks the percentage of Apex code limit utilized, excluding comments and @isTest annotated classes, to monitor Salesforce's technical debt and ensure system scalability and compliance.\n\nLimit: 6 million characters",
           "fieldConfig": {
@@ -849,7 +849,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -867,7 +867,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Displays Apex Classes and Apex Triggers by code length (excluding comments).\n\nSalesforce enforces a 6,000,000 character limit for Apex (excluding comments and @isTest classes).",
           "fieldConfig": {
@@ -961,7 +961,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -979,7 +979,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -1058,7 +1058,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "",
           "fieldConfig": {
@@ -1172,7 +1172,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1271,7 +1271,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "",
           "fieldConfig": {
@@ -1359,7 +1359,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1428,7 +1428,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Set \"Portal Users Last Login Date\" variable to change this panel",
           "fieldConfig": {
@@ -1516,7 +1516,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1599,7 +1599,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Permission sets developed by FTE in production with 10 or less active users.",
           "fieldConfig": {
@@ -1699,7 +1699,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1717,7 +1717,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -1827,7 +1827,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Profiles developed by FTE in production which are assigned to 5 or less active users.",
           "fieldConfig": {
@@ -1937,7 +1937,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1955,7 +1955,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -2089,7 +2089,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "",
           "fieldConfig": {
@@ -2158,7 +2158,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -2202,7 +2202,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "",
           "fieldConfig": {
@@ -2280,7 +2280,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -2328,7 +2328,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "",
           "fieldConfig": {
@@ -2406,7 +2406,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -2454,7 +2454,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "",
           "fieldConfig": {
@@ -2532,7 +2532,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -2596,7 +2596,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "",
           "fieldConfig": {
@@ -2674,7 +2674,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -2740,7 +2740,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Workflow rules developed by FTE in production.\n\nSalesforce has revealed that Workflow Rules and Process Builder will no longer be supported after December 31, 2025.",
           "fieldConfig": {
@@ -2820,7 +2820,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -2881,6 +2881,19 @@
   "tags": [],
   "templating": {
     "list": [
+      {
+        "current": {},
+        "hide": 0,
+        "includeAll": false,
+        "label": "Data source",
+        "multi": false,
+        "name": "datasource",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "regex": "",
+        "type": "datasource"
+      },
       {
         "current": {
           "text": "^Never",
