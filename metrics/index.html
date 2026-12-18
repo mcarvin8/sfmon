@@ -70,9 +70,13 @@
     <code>sfmon_apex_executions</code>, <code>sfmon_apex_long_running_executions_percent</code>,
     <code>sfmon_apex_concurrent_long_running_errors</code>, <code>sfmon_apex_exceptions_by_category</code>,
     <code>sfmon_async_apex_jobs</code>, <code>sfmon_bulk_api_daily_batches</code>, <code>sfmon_bulk_api2_hourly_batches</code>,
-    <code>sfmon_experienced_page_time_seconds</code>, <code>sfmon_deployment_status</code>,
-    <code>sfmon_deployment_duration_minutes</code>, <code>sfmon_validation_status</code> and
+    <code>sfmon_experienced_page_time_seconds</code>, <code>sfmon_deployment_count</code>,
+    <code>sfmon_deployment_status</code>, <code>sfmon_deployment_duration_minutes</code>,
+    <code>sfmon_validation_count</code>, <code>sfmon_validation_status</code> and
     <code>sfmon_validation_duration_minutes</code>.</p>
+  <p class="muted">Deployment and validation series are labelled by deployer and status. Since v4.2.2 the
+    <code>_count</code> gauges hold how many deployments each deployer ran with that status, and the pending and
+    duration gauges hold their average. Sum the counts for totals and success rates.</p>
 
   <h2 id="audit">Audit: security and compliance</h2>
   <div class="scroll"><table>
