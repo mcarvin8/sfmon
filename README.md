@@ -86,6 +86,8 @@ scrape_configs:
       - targets: ["<host>:9001"]
 ```
 
+Want the endpoint encrypted, or readable only by your scrapers? Set `METRICS_TLS_CERT_FILE` and `METRICS_TLS_KEY_FILE` for HTTPS, plus `METRICS_TLS_CLIENT_CA_FILE` for mTLS ([details](https://github.com/mcarvin8/sfmon/blob/main/docs/ENVIRONMENT.md#optional--metrics-endpoint-tls)).
+
 No Prometheus to scrape with? Set `OTEL_EXPORTER_OTLP_ENDPOINT` and SFMon pushes metrics and logs over OTLP instead ([details](https://github.com/mcarvin8/sfmon/blob/main/docs/ENVIRONMENT.md#optional--otlp-push)).
 
 ### 4. Import the dashboards

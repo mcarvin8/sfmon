@@ -47,6 +47,8 @@ Environment Variables Optional:
     - CONFIG_FILE_PATH: Path to JSON configuration file (default: /app/sfmon/config.json)
     - QUERY_TIMEOUT_SECONDS: Timeout in seconds for Salesforce SOQL queries (default: 30)
     - METRICS_PORT: Prometheus metrics server port (default: 9001)
+    - METRICS_TLS_CERT_FILE, METRICS_TLS_KEY_FILE: serve metrics over HTTPS
+    - METRICS_TLS_CLIENT_CA_FILE: also require client certificates (mTLS)
     - PMD_RULESET_PATH: Path to PMD Apex ruleset XML; if unset or missing, PMD metrics are skipped
     - SCHEDULER_MAX_WORKERS: APScheduler thread pool size (default: min(orgs * 2, 20))
     - OTEL_EXPORTER_OTLP_ENDPOINT: OTLP collector URL; if set, metrics and logs also
@@ -81,10 +83,10 @@ import sys
 from apscheduler.executors.pool import ThreadPoolExecutor
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
-from prometheus_client import generate_latest, start_http_server
+from prometheus_client import generate_latest
 from simple_salesforce.exceptions import SalesforceExpiredSession
 
-from . import custom_metrics, orgs, self_metrics
+from . import custom_metrics, metrics_server, orgs, self_metrics
 
 # Audit and compliance functions (audit package)
 from .audit import (
@@ -713,9 +715,12 @@ def main():
         logger.error("%s", e)
         sys.exit(2)
 
-    # Start Prometheus metrics server
-    metrics_port = int(os.getenv("METRICS_PORT", 9001))
-    start_http_server(metrics_port)
+    # Start the metrics endpoint (HTTP, or HTTPS/mTLS with METRICS_TLS_*)
+    try:
+        metrics_server.start_metrics_server()
+    except metrics_server.MetricsServerConfigError as e:
+        logger.error("%s", e)
+        sys.exit(2)
     # Connect to every configured Salesforce org (one org in legacy/default mode)
     sf_connections = orgs.build_connections()
     if not sf_connections:

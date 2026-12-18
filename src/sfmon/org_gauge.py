@@ -61,7 +61,7 @@ def _build_metric_readers():
         # output carries no extra otel_scope_*/target_info lines beyond what
         # prometheus_client.Gauge would have emitted directly. Registers into
         # prometheus_client's default REGISTRY, which is what
-        # start_http_server() in salesforce_monitoring.py already serves —
+        # start_http_server() in metrics_server.py already serves —
         # no wiring changes needed there.
         PrometheusMetricReader(disable_target_info=True, scope_info_enabled=False)
     ]
