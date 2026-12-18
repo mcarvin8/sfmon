@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.2.2](https://github.com/mcarvin8/sfmon/compare/v4.2.1...v4.2.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* count every deployment and validation instead of one per deployer and status ([#99](https://github.com/mcarvin8/sfmon/issues/99)) ([fefaa25](https://github.com/mcarvin8/sfmon/commit/fefaa251ea21f1131d70cda1b8cfc3cbf6d41582))
+
 ## [4.2.1](https://github.com/mcarvin8/sfmon/compare/v4.2.0...v4.2.1) (2026-12-18)
 
 
