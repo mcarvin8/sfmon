@@ -1004,7 +1004,7 @@
               },
               "disableTextWrap": false,
               "editorMode": "code",
-              "expr": "avg(avg_over_time(sfmon_deployment_pending_minutes[30m]))",
+              "expr": "sum(sfmon_deployment_pending_minutes * sfmon_deployment_count) / sum(sfmon_deployment_count)",
               "format": "time_series",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -1021,7 +1021,7 @@
               },
               "disableTextWrap": false,
               "editorMode": "code",
-              "expr": "avg(avg_over_time(sfmon_deployment_duration_minutes[30m]))",
+              "expr": "sum(sfmon_deployment_duration_minutes * sfmon_deployment_count) / sum(sfmon_deployment_count)",
               "format": "time_series",
               "fullMetaSearch": false,
               "hide": false,
@@ -1038,7 +1038,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "avg(avg_over_time(sfmon_deployment_duration_minutes{status=\"Succeeded\"}[30m]))",
+              "expr": "sum(sfmon_deployment_duration_minutes{status=\"Succeeded\"} * sfmon_deployment_count{status=\"Succeeded\"}) / sum(sfmon_deployment_count{status=\"Succeeded\"})",
               "hide": false,
               "instant": false,
               "legendFormat": "Avg Successful Deployment Time",
@@ -1051,7 +1051,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "avg(avg_over_time(sfmon_deployment_pending_minutes{status=\"Succeeded\"}[30m]))",
+              "expr": "sum(sfmon_deployment_pending_minutes{status=\"Succeeded\"} * sfmon_deployment_count{status=\"Succeeded\"}) / sum(sfmon_deployment_count{status=\"Succeeded\"})",
               "hide": false,
               "instant": false,
               "legendFormat": "Avg Successful Deployment Pending Time",
@@ -1064,7 +1064,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "avg(avg_over_time(sfmon_validation_pending_minutes[30m]))",
+              "expr": "sum(sfmon_validation_pending_minutes * sfmon_validation_count) / sum(sfmon_validation_count)",
               "hide": false,
               "instant": false,
               "legendFormat": "Avg Validation Pending Time",
@@ -1077,7 +1077,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "avg(avg_over_time(sfmon_validation_duration_minutes[30m]))",
+              "expr": "sum(sfmon_validation_duration_minutes * sfmon_validation_count) / sum(sfmon_validation_count)",
               "hide": false,
               "instant": false,
               "legendFormat": "Avg Validation Time",
@@ -1090,7 +1090,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "avg(avg_over_time(sfmon_validation_duration_minutes{status=\"Succeeded\"}[30m]))",
+              "expr": "sum(sfmon_validation_duration_minutes{status=\"Succeeded\"} * sfmon_validation_count{status=\"Succeeded\"}) / sum(sfmon_validation_count{status=\"Succeeded\"})",
               "hide": false,
               "instant": false,
               "legendFormat": "Avg Successful Validation Time",
@@ -1103,7 +1103,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "avg(avg_over_time(sfmon_validation_pending_minutes{status=\"Succeeded\"}[30m]))",
+              "expr": "sum(sfmon_validation_pending_minutes{status=\"Succeeded\"} * sfmon_validation_count{status=\"Succeeded\"}) / sum(sfmon_validation_count{status=\"Succeeded\"})",
               "hide": false,
               "instant": false,
               "legendFormat": "Avg Successful Validation Pending Time",
@@ -1210,7 +1210,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "count(sfmon_deployment_status{status=\"Succeeded\"}) / count(sfmon_deployment_status{}) * 100",
+              "expr": "(sum(sfmon_deployment_count{status=\"Succeeded\"}) or vector(0)) / sum(sfmon_deployment_count) * 100",
               "instant": false,
               "legendFormat": "Deployment Success Rate %",
               "range": true,
@@ -1222,7 +1222,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "count(sfmon_validation_status{status=\"Succeeded\"}) / count(sfmon_validation_status{}) * 100",
+              "expr": "(sum(sfmon_validation_count{status=\"Succeeded\"}) or vector(0)) / sum(sfmon_validation_count) * 100",
               "hide": false,
               "instant": false,
               "legendFormat": "Validation Success Rate %",
@@ -1298,7 +1298,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "count(sfmon_deployment_status{status=\"Succeeded\"}) / count(sfmon_deployment_status{}) * 100",
+              "expr": "(sum(sfmon_deployment_count{status=\"Succeeded\"}) or vector(0)) / sum(sfmon_deployment_count) * 100",
               "instant": false,
               "legendFormat": "__auto",
               "range": true,
@@ -1365,7 +1365,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "count(sfmon_deployment_status)",
+              "expr": "sum(sfmon_deployment_count) or vector(0)",
               "instant": false,
               "legendFormat": "__auto",
               "range": true,
@@ -1432,7 +1432,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "count(sfmon_deployment_status{status=\"Succeeded\"})",
+              "expr": "sum(sfmon_deployment_count{status=\"Succeeded\"}) or vector(0)",
               "instant": false,
               "legendFormat": "__auto",
               "range": true,
@@ -1499,7 +1499,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "avg(avg_over_time(sfmon_deployment_duration_minutes[30m]))",
+              "expr": "sum(sfmon_deployment_duration_minutes * sfmon_deployment_count) / sum(sfmon_deployment_count)",
               "instant": false,
               "legendFormat": "__auto",
               "range": true,
@@ -1566,7 +1566,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "avg(avg_over_time(sfmon_deployment_duration_minutes{status=\"Succeeded\"}[30m]))",
+              "expr": "sum(sfmon_deployment_duration_minutes{status=\"Succeeded\"} * sfmon_deployment_count{status=\"Succeeded\"}) / sum(sfmon_deployment_count{status=\"Succeeded\"})",
               "instant": false,
               "legendFormat": "__auto",
               "range": true,
@@ -1633,7 +1633,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "avg(avg_over_time(sfmon_deployment_pending_minutes[30m]))",
+              "expr": "sum(sfmon_deployment_pending_minutes * sfmon_deployment_count) / sum(sfmon_deployment_count)",
               "instant": false,
               "legendFormat": "__auto",
               "range": true,
@@ -1708,7 +1708,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "count(sfmon_validation_status{status=\"Succeeded\"}) / count(sfmon_validation_status{}) * 100",
+              "expr": "(sum(sfmon_validation_count{status=\"Succeeded\"}) or vector(0)) / sum(sfmon_validation_count) * 100",
               "instant": false,
               "legendFormat": "__auto",
               "range": true,
@@ -1775,7 +1775,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "count(sfmon_validation_status)",
+              "expr": "sum(sfmon_validation_count) or vector(0)",
               "instant": false,
               "legendFormat": "__auto",
               "range": true,
@@ -1842,7 +1842,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "count(sfmon_validation_status{status=\"Succeeded\"})",
+              "expr": "sum(sfmon_validation_count{status=\"Succeeded\"}) or vector(0)",
               "instant": false,
               "legendFormat": "__auto",
               "range": true,
@@ -1909,7 +1909,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "avg(avg_over_time(sfmon_validation_duration_minutes[30m]))",
+              "expr": "sum(sfmon_validation_duration_minutes * sfmon_validation_count) / sum(sfmon_validation_count)",
               "instant": false,
               "legendFormat": "__auto",
               "range": true,
@@ -1976,7 +1976,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "avg(avg_over_time(sfmon_validation_duration_minutes{status=\"Succeeded\"}[30m]))",
+              "expr": "sum(sfmon_validation_duration_minutes{status=\"Succeeded\"} * sfmon_validation_count{status=\"Succeeded\"}) / sum(sfmon_validation_count{status=\"Succeeded\"})",
               "instant": false,
               "legendFormat": "__auto",
               "range": true,
@@ -2043,7 +2043,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "avg(avg_over_time(sfmon_validation_pending_minutes[30m]))",
+              "expr": "sum(sfmon_validation_pending_minutes * sfmon_validation_count) / sum(sfmon_validation_count)",
               "instant": false,
               "legendFormat": "__auto",
               "range": true,

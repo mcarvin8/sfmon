@@ -6,7 +6,14 @@ from ..org_gauge import OrgAwareGauge
 # Per-deployment detail (deployment_id, start/completed timestamps) is unbounded
 # over the org's history and does not belong in a label; it's logged as a
 # structured event by audit/deployments.py instead. Labels here stay bounded
-# by (deployer, status).
+# by (deployer, status): each series sums up every deployment that deployer
+# ran with that status, so the count gauges say how many there were and the
+# time gauges hold their average.
+deployment_count_gauge = OrgAwareGauge(
+    "sfmon_deployment_count",
+    "Number of completed deployments in the org's DeployRequest history",
+    ["deployed_by", "status"],
+)
 deployment_details_gauge = OrgAwareGauge(
     "sfmon_deployment_status",
     "Salesforce Deployment details",
@@ -14,12 +21,17 @@ deployment_details_gauge = OrgAwareGauge(
 )
 pending_time_gauge = OrgAwareGauge(
     "sfmon_deployment_pending_minutes",
-    "Minutes a deployment waited before starting",
+    "Average minutes a deployment waited before starting",
     ["deployed_by", "status"],
 )
 deployment_time_gauge = OrgAwareGauge(
     "sfmon_deployment_duration_minutes",
-    "Deployment duration in minutes",
+    "Average deployment duration in minutes",
+    ["deployed_by", "status"],
+)
+validation_count_gauge = OrgAwareGauge(
+    "sfmon_validation_count",
+    "Number of completed validations in the org's DeployRequest history",
     ["deployed_by", "status"],
 )
 validation_details_gauge = OrgAwareGauge(
@@ -29,12 +41,12 @@ validation_details_gauge = OrgAwareGauge(
 )
 validation_pending_time_gauge = OrgAwareGauge(
     "sfmon_validation_pending_minutes",
-    "Minutes a validation waited before starting",
+    "Average minutes a validation waited before starting",
     ["deployed_by", "status"],
 )
 validation_time_gauge = OrgAwareGauge(
     "sfmon_validation_duration_minutes",
-    "Validation duration in minutes",
+    "Average validation duration in minutes",
     ["deployed_by", "status"],
 )
 
