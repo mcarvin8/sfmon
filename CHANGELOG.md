@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.0](https://github.com/mcarvin8/sfmon/compare/v4.1.0...v4.2.0) (2026-12-18)
+
+
+### Features
+
+* serve the metrics endpoint over TLS, with optional mTLS ([#93](https://github.com/mcarvin8/sfmon/issues/93)) ([516f9ad](https://github.com/mcarvin8/sfmon/commit/516f9adcb9e1cf03dac4804a0ae9b24bc4174ed6))
+* support the Salesforce JWT bearer flow for org login ([#91](https://github.com/mcarvin8/sfmon/issues/91)) ([dcd163b](https://github.com/mcarvin8/sfmon/commit/dcd163b0f0d8ddae885a0348c73e0a10854ad6a3))
+
 ## [4.1.0](https://github.com/mcarvin8/sfmon/compare/v4.0.0...v4.1.0) (2026-11-03)
 
 
