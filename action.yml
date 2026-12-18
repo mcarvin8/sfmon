@@ -13,8 +13,31 @@ inputs:
       src/sfmon/salesforce_monitoring.py for the full job list).
     required: true
   auth-url:
-    description: 'Salesforce SFDX auth URL (single-org mode). Maps to SALESFORCE_AUTH_URL.'
-    required: true
+    description: >-
+      Salesforce SFDX auth URL (single-org mode). Maps to SALESFORCE_AUTH_URL.
+      Required unless the jwt-* inputs are set.
+    required: false
+    default: ''
+  jwt-client-id:
+    description: >-
+      Consumer key of the app holding your certificate, for the JWT bearer
+      flow. Maps to SALESFORCE_JWT_CLIENT_ID; setting it ignores auth-url.
+    required: false
+    default: ''
+  jwt-username:
+    description: 'Username to log in as with the JWT bearer flow. Maps to SALESFORCE_JWT_USERNAME.'
+    required: false
+    default: ''
+  jwt-key:
+    description: 'PEM private key for the JWT bearer flow. Maps to SALESFORCE_JWT_KEY.'
+    required: false
+    default: ''
+  jwt-login-url:
+    description: >-
+      Token endpoint host for the JWT bearer flow, e.g. https://test.salesforce.com
+      for sandboxes. Maps to SALESFORCE_JWT_LOGIN_URL. Defaults to login.salesforce.com.
+    required: false
+    default: ''
   org-name:
     description: 'Org label applied to metrics in single-org mode. Maps to ORG_NAME.'
     required: false
@@ -35,4 +58,8 @@ runs:
     - ${{ inputs.job-id }}
   env:
     SALESFORCE_AUTH_URL: ${{ inputs.auth-url }}
+    SALESFORCE_JWT_CLIENT_ID: ${{ inputs.jwt-client-id }}
+    SALESFORCE_JWT_USERNAME: ${{ inputs.jwt-username }}
+    SALESFORCE_JWT_KEY: ${{ inputs.jwt-key }}
+    SALESFORCE_JWT_LOGIN_URL: ${{ inputs.jwt-login-url }}
     ORG_NAME: ${{ inputs.org-name }}

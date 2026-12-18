@@ -8,6 +8,10 @@ Legacy single-org mode (no "orgs" configured): behaves exactly as before —
 one org, named by ORG_NAME (or "default" if unset), authenticated via the
 plain SALESFORCE_AUTH_URL environment variable.
 
+JWT bearer flow (optional): when SALESFORCE_JWT_CLIENT_ID[_<NAME>] is set,
+the org logs in with a connected app's consumer key, a username and a private
+key instead of an auth URL. See docs/ENVIRONMENT.md.
+
 Secrets backend (optional): set SECRETS_BACKEND=aws to fetch the auth URL
 from AWS Secrets Manager instead of the environment, using the same
 SALESFORCE_AUTH_URL[_<NAME>] name (optionally prefixed via AWS_SECRETS_PREFIX)
@@ -18,7 +22,7 @@ import os
 import re
 import threading
 
-from .connection_sf import get_salesforce_connection_url
+from .connection_sf import get_salesforce_connection_jwt, get_salesforce_connection_url
 from .logger import logger
 
 SUPPORTED_SECRETS_BACKENDS = {"aws"}
@@ -58,11 +62,32 @@ def is_fleet_mode():
     return bool(load_config().get("orgs"))
 
 
+def org_env_var(base, org_name):
+    """Return the environment variable name for setting base on org_name.
+
+    Fleet mode suffixes the org name (SALESFORCE_AUTH_URL_PROD); single-org
+    mode uses base as is (SALESFORCE_AUTH_URL).
+    """
+    if is_fleet_mode():
+        return f"{base}_{_sanitize_env_suffix(org_name)}"
+    return base
+
+
 def auth_url_env_var(org_name):
     """Return the environment variable name holding org_name's SFDX auth URL."""
-    if is_fleet_mode():
-        return f"SALESFORCE_AUTH_URL_{_sanitize_env_suffix(org_name)}"
-    return "SALESFORCE_AUTH_URL"
+    return org_env_var("SALESFORCE_AUTH_URL", org_name)
+
+
+def uses_jwt(org_name):
+    """True if org_name is configured for the JWT bearer flow."""
+    return bool(os.getenv(org_env_var("SALESFORCE_JWT_CLIENT_ID", org_name), "").strip())
+
+
+def credential_source(org_name):
+    """Name the variable that identifies how org_name logs in, for log lines."""
+    if uses_jwt(org_name):
+        return f"JWT bearer flow ({org_env_var('SALESFORCE_JWT_CLIENT_ID', org_name)})"
+    return auth_url_env_var(org_name)
 
 
 def resolve_auth_url(org_name):
@@ -73,7 +98,62 @@ def resolve_auth_url(org_name):
     backend instead, using the same name (optionally prefixed via
     AWS_SECRETS_PREFIX for the "aws" backend) as the secret identifier.
     """
-    env_var = auth_url_env_var(org_name)
+    return _resolve_secret(auth_url_env_var(org_name))
+
+
+def resolve_jwt_key(org_name):
+    """Resolve org_name's PEM private key for the JWT bearer flow.
+
+    SALESFORCE_JWT_KEY_FILE[_<NAME>] (a path) wins when set. Otherwise the key
+    comes from SALESFORCE_JWT_KEY[_<NAME>], read from SECRETS_BACKEND when one
+    is configured, like an auth URL. Literal "\\n" sequences become newlines
+    so a PEM fits in a one-line environment variable.
+    """
+    key_file = os.getenv(org_env_var("SALESFORCE_JWT_KEY_FILE", org_name), "").strip()
+    if key_file:
+        try:
+            with open(key_file, encoding="utf-8") as f:
+                return f.read()
+        except OSError as e:
+            raise ValueError(f"Could not read JWT private key file '{key_file}': {e}") from e
+
+    key = _resolve_secret(org_env_var("SALESFORCE_JWT_KEY", org_name))
+    if key and "\\n" in key and "\n" not in key.strip():
+        key = key.replace("\\n", "\n")
+    return key
+
+
+def connect_org(org_name):
+    """Log in to org_name with whichever flow it's configured for."""
+    if not uses_jwt(org_name):
+        return get_salesforce_connection_url(url=resolve_auth_url(org_name))
+
+    def env(base):
+        return os.getenv(org_env_var(base, org_name), "").strip() or None
+
+    username = env("SALESFORCE_JWT_USERNAME")
+    if not username:
+        raise ValueError(
+            f"{org_env_var('SALESFORCE_JWT_USERNAME', org_name)} is required for the "
+            "JWT bearer flow"
+        )
+    private_key = resolve_jwt_key(org_name)
+    if not private_key:
+        raise ValueError(
+            f"Set {org_env_var('SALESFORCE_JWT_KEY', org_name)} or "
+            f"{org_env_var('SALESFORCE_JWT_KEY_FILE', org_name)} for the JWT bearer flow"
+        )
+    return get_salesforce_connection_jwt(
+        client_id=env("SALESFORCE_JWT_CLIENT_ID"),
+        username=username,
+        private_key=private_key,
+        login_url=env("SALESFORCE_JWT_LOGIN_URL"),
+        audience=env("SALESFORCE_JWT_AUDIENCE"),
+    )
+
+
+def _resolve_secret(env_var):
+    """Read env_var from the environment, or from SECRETS_BACKEND if set."""
     backend = os.getenv("SECRETS_BACKEND", "").strip().lower()
     if not backend:
         return os.getenv(env_var)
@@ -105,15 +185,15 @@ def build_connections():
     """
     connections = {}
     for org_name in get_org_names():
-        env_var = auth_url_env_var(org_name)
+        source = credential_source(org_name)
         try:
-            connections[org_name] = get_salesforce_connection_url(url=resolve_auth_url(org_name))
-            logger.info("Connected to org '%s' (%s)", org_name, env_var)
+            connections[org_name] = connect_org(org_name)
+            logger.info("Connected to org '%s' (%s)", org_name, source)
         except Exception as e:
             logger.error(
                 "Failed to connect to org '%s' via %s: %s. Skipping this org.",
                 org_name,
-                env_var,
+                source,
                 e,
             )
     with _connections_lock:
@@ -141,13 +221,13 @@ def reconnect(org_name, stale=None):
     without logging in again — so jobs that hit the same expired session at
     the same time trigger one token refresh, not one each.
 
-    Raises whatever get_salesforce_connection_url raises if login fails.
+    Raises whatever connect_org raises if login fails.
     """
     with _reconnect_lock:
         current = get_connection(org_name)
         if stale is not None and current is not None and current is not stale:
             return current
-        connection = get_salesforce_connection_url(url=resolve_auth_url(org_name))
+        connection = connect_org(org_name)
         with _connections_lock:
             _connections[org_name] = connection
         logger.info("Re-authenticated to org '%s'.", org_name)

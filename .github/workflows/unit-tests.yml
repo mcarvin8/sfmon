@@ -39,7 +39,7 @@ jobs:
           import re, tomllib
           project = tomllib.load(open("pyproject.toml", "rb"))["project"]
           for req in project["dependencies"] + project["optional-dependencies"]["aws"]:
-              name, floor = re.match(r"^([A-Za-z0-9_.-]+)\s*>=\s*([^,;\s]+)", req).groups()
+              name, floor = re.match(r"^([A-Za-z0-9_.-]+)(?:\[[^\]]*\])?\s*>=\s*([^,;\s]+)", req).groups()
               print(f"{name}=={floor}")
           EOF
           cat constraints-min.txt

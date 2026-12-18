@@ -274,3 +274,136 @@ class TestConnectionRegistry:
             orgs.reconnect("prod", stale=old_conn)
 
         assert orgs.get_connection("prod") is old_conn
+
+
+JWT_VARS = (
+    "SALESFORCE_JWT_CLIENT_ID",
+    "SALESFORCE_JWT_USERNAME",
+    "SALESFORCE_JWT_KEY",
+    "SALESFORCE_JWT_KEY_FILE",
+    "SALESFORCE_JWT_LOGIN_URL",
+    "SALESFORCE_JWT_AUDIENCE",
+)
+
+
+class TestJwtBearerFlow:
+    @pytest.fixture
+    def legacy(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("CONFIG_FILE_PATH", str(tmp_path / "missing.json"))
+        monkeypatch.setenv("ORG_NAME", "prod")
+        monkeypatch.delenv("SECRETS_BACKEND", raising=False)
+        monkeypatch.delenv("SALESFORCE_AUTH_URL", raising=False)
+        for var in JWT_VARS:
+            monkeypatch.delenv(var, raising=False)
+        from sfmon import config, orgs
+
+        config.load_config(force_reload=True)
+        return orgs
+
+    def test_auth_url_used_when_no_jwt_client_id(self, legacy, monkeypatch):
+        monkeypatch.setenv("SALESFORCE_AUTH_URL", "force://id:secret:token@my.salesforce.com")
+        with (
+            patch("sfmon.orgs.get_salesforce_connection_url") as mock_url,
+            patch("sfmon.orgs.get_salesforce_connection_jwt") as mock_jwt,
+        ):
+            legacy.connect_org("prod")
+
+        mock_url.assert_called_once()
+        mock_jwt.assert_not_called()
+        assert legacy.credential_source("prod") == "SALESFORCE_AUTH_URL"
+
+    def test_jwt_used_when_client_id_set(self, legacy, monkeypatch):
+        monkeypatch.setenv("SALESFORCE_AUTH_URL", "force://ignored")
+        monkeypatch.setenv("SALESFORCE_JWT_CLIENT_ID", "consumer-key")
+        monkeypatch.setenv("SALESFORCE_JWT_USERNAME", "monitor@example.com")
+        monkeypatch.setenv("SALESFORCE_JWT_KEY", "-----BEGIN PRIVATE KEY-----\nabc\n-----END")
+        monkeypatch.setenv("SALESFORCE_JWT_LOGIN_URL", "https://test.salesforce.com")
+        fake_conn = object()
+        with (
+            patch("sfmon.orgs.get_salesforce_connection_url") as mock_url,
+            patch("sfmon.orgs.get_salesforce_connection_jwt", return_value=fake_conn) as mock_jwt,
+        ):
+            assert legacy.connect_org("prod") is fake_conn
+
+        mock_url.assert_not_called()
+        mock_jwt.assert_called_once_with(
+            client_id="consumer-key",
+            username="monitor@example.com",
+            private_key="-----BEGIN PRIVATE KEY-----\nabc\n-----END",
+            login_url="https://test.salesforce.com",
+            audience=None,
+        )
+        assert "SALESFORCE_JWT_CLIENT_ID" in legacy.credential_source("prod")
+
+    def test_escaped_newlines_in_key_are_expanded(self, legacy, monkeypatch):
+        monkeypatch.setenv("SALESFORCE_JWT_KEY", "-----BEGIN-----\\nabc\\n-----END-----")
+        assert legacy.resolve_jwt_key("prod") == "-----BEGIN-----\nabc\n-----END-----"
+
+    def test_key_file_wins_over_key(self, legacy, monkeypatch, tmp_path):
+        key_file = tmp_path / "server.key"
+        key_file.write_text("from-file")
+        monkeypatch.setenv("SALESFORCE_JWT_KEY", "from-env")
+        monkeypatch.setenv("SALESFORCE_JWT_KEY_FILE", str(key_file))
+        assert legacy.resolve_jwt_key("prod") == "from-file"
+
+    def test_unreadable_key_file_raises(self, legacy, monkeypatch, tmp_path):
+        monkeypatch.setenv("SALESFORCE_JWT_KEY_FILE", str(tmp_path / "nope.key"))
+        with pytest.raises(ValueError, match="Could not read JWT private key file"):
+            legacy.resolve_jwt_key("prod")
+
+    def test_missing_username_raises(self, legacy, monkeypatch):
+        monkeypatch.setenv("SALESFORCE_JWT_CLIENT_ID", "consumer-key")
+        monkeypatch.setenv("SALESFORCE_JWT_KEY", "key")
+        with pytest.raises(ValueError, match="SALESFORCE_JWT_USERNAME is required"):
+            legacy.connect_org("prod")
+
+    def test_missing_key_raises(self, legacy, monkeypatch):
+        monkeypatch.setenv("SALESFORCE_JWT_CLIENT_ID", "consumer-key")
+        monkeypatch.setenv("SALESFORCE_JWT_USERNAME", "monitor@example.com")
+        with pytest.raises(ValueError, match="SALESFORCE_JWT_KEY or SALESFORCE_JWT_KEY_FILE"):
+            legacy.connect_org("prod")
+
+    def test_aws_backend_fetches_jwt_key(self, legacy, monkeypatch):
+        monkeypatch.setenv("SECRETS_BACKEND", "aws")
+        monkeypatch.setenv("AWS_SECRETS_PREFIX", "sfmon/")
+        with patch("sfmon.secrets_manager.get_secret_aws", return_value="pem") as mock_get:
+            assert legacy.resolve_jwt_key("prod") == "pem"
+        mock_get.assert_called_once_with("sfmon/SALESFORCE_JWT_KEY")
+
+    def test_fleet_mode_mixes_flows_per_org(self, tmp_path, monkeypatch):
+        cfg_file = tmp_path / "config.json"
+        cfg_file.write_text(json.dumps({"orgs": ["prod", "sandbox-uat"]}))
+        monkeypatch.setenv("CONFIG_FILE_PATH", str(cfg_file))
+        monkeypatch.delenv("SECRETS_BACKEND", raising=False)
+        for var in JWT_VARS:
+            monkeypatch.delenv(var, raising=False)
+        monkeypatch.setenv("SALESFORCE_JWT_CLIENT_ID_PROD", "prod-key")
+        monkeypatch.setenv("SALESFORCE_JWT_USERNAME_PROD", "monitor@prod.example.com")
+        monkeypatch.setenv("SALESFORCE_JWT_KEY_PROD", "prod-pem")
+        monkeypatch.setenv(
+            "SALESFORCE_AUTH_URL_SANDBOX_UAT", "force://id::token@uat.sandbox.my.salesforce.com"
+        )
+        from sfmon import config, orgs
+
+        config.load_config(force_reload=True)
+        jwt_conn, url_conn = object(), object()
+        with (
+            patch("sfmon.orgs.get_salesforce_connection_jwt", return_value=jwt_conn) as mock_jwt,
+            patch("sfmon.orgs.get_salesforce_connection_url", return_value=url_conn) as mock_url,
+        ):
+            connections = orgs.build_connections()
+
+        assert connections == {"prod": jwt_conn, "sandbox-uat": url_conn}
+        assert mock_jwt.call_args.kwargs["client_id"] == "prod-key"
+        mock_url.assert_called_once_with(url="force://id::token@uat.sandbox.my.salesforce.com")
+
+    def test_reconnect_uses_jwt(self, legacy, monkeypatch):
+        monkeypatch.setenv("SALESFORCE_JWT_CLIENT_ID", "consumer-key")
+        monkeypatch.setenv("SALESFORCE_JWT_USERNAME", "monitor@example.com")
+        monkeypatch.setenv("SALESFORCE_JWT_KEY", "pem")
+        old_conn, new_conn = object(), object()
+        with patch("sfmon.orgs.get_salesforce_connection_jwt", return_value=old_conn):
+            legacy.build_connections()
+        with patch("sfmon.orgs.get_salesforce_connection_jwt", return_value=new_conn) as mock_jwt:
+            assert legacy.reconnect("prod", stale=old_conn) is new_conn
+        mock_jwt.assert_called_once()
