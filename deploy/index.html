@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deploy · SFMon</title>
-<meta name="description" content="Run SFMon as a Docker container or Python service, from a CI cron job with --once, as a GitHub Action step, or for many orgs from one container, with auth URLs from AWS Secrets Manager and OTLP push.">
+<meta name="description" content="Run SFMon as a Docker container or Python service, from a CI cron job with --once, as a GitHub Action step, or for many orgs from one container, signing in with an auth URL or the JWT bearer flow, with secrets from AWS Secrets Manager, TLS or mTLS on /metrics, and OTLP push.">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="SFMon">
 <meta property="og:title" content="Deploy SFMon">
-<meta property="og:description" content="Docker, pip, one-shot CI runs, a GitHub Action, fleet mode, AWS Secrets Manager and OTLP push.">
+<meta property="og:description" content="Auth URL or JWT bearer login, Docker, pip, one-shot CI runs, a GitHub Action, fleet mode, AWS Secrets Manager, TLS for /metrics and OTLP push.">
 <meta property="og:url" content="https://mcarvin8.github.io/sfmon/deploy/">
 <meta property="og:image" content="https://mcarvin8.github.io/sfmon/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -26,13 +26,63 @@
     environment variables and <a href="../configure/">config file</a>.</p>
 
   <h2 id="auth">Authentication</h2>
-  <p>SFMon signs in with an SFDX auth URL, which holds an OAuth refresh token. Use a dedicated monitoring user with API access;
-    making it an API Only User whose password never expires stops it from being locked out. It needs read access to whatever you
-    want monitored.</p>
+  <p>Use a dedicated monitoring user with API access; making it an API Only User whose password never expires stops it from
+    being locked out. It needs read access to whatever you want monitored. SFMon signs in as that user in one of two ways:</p>
+  <ul>
+    <li><a href="#auth-url">An SFDX auth URL</a>: the quickest setup. It holds an OAuth refresh token from an interactive login.</li>
+    <li><a href="#jwt">The JWT bearer flow</a>: an app with your certificate and a private key. Nobody has to log in through a
+      browser, and there's no refresh token to be revoked or expired by policy.</li>
+  </ul>
+
+  <h3 id="auth-url">Auth URL</h3>
   <pre><code>sf org login web --alias sfmon-prod
 sf org auth show-sfdx-auth-url --target-org sfmon-prod --no-prompt</code></pre>
   <p class="callout">The <code>force://...</code> URL is a long-lived credential: store it as a secret. The Salesforce CLI is only
     needed to get it; SFMon doesn't use the CLI at runtime. When a session expires, SFMon reconnects with the same URL.</p>
+
+  <h3 id="jwt">JWT bearer flow</h3>
+  <p class="meta">New in v4.2.0.</p>
+  <p>SFMon signs a short-lived JWT with your private key and exchanges it for an access token, on startup and every time a
+    session expires. You rotate it by uploading a new certificate. It's the usual choice for unattended server-to-server access,
+    and if you already use <code>sf org login jwt</code> in CI you can reuse that app.</p>
+  <ol class="steps">
+    <li>Generate a key and a self-signed certificate:</li>
+  </ol>
+  <pre><code>openssl req -x509 -newkey rsa:2048 -nodes -days 730 \
+  -keyout server.key -out server.crt -subj "/CN=sfmon"</code></pre>
+  <ol class="steps" start="2">
+    <li>In Setup, create an <strong>External Client App</strong>. New orgs can no longer create Connected Apps, but an existing
+      Connected App works too. Enable OAuth with the <code>api</code> scope, turn on <strong>JWT Bearer Flow</strong> and upload
+      <code>server.crt</code>.</li>
+    <li>Set <strong>Permitted Users</strong> to <em>Admin approved users are pre-authorized</em>, and give the monitoring user
+      access with a permission set or profile assigned to the app.</li>
+    <li>Pass the app's consumer key, the username and the key to SFMon:</li>
+  </ol>
+  <pre><code>docker run -d --name sfmon -p 9001:9001 \
+  -e SALESFORCE_JWT_CLIENT_ID="3MVG9..." \
+  -e SALESFORCE_JWT_USERNAME="sfmon@example.com" \
+  -e SALESFORCE_JWT_KEY_FILE=/run/secrets/sfmon.key \
+  -v /host/path/server.key:/run/secrets/sfmon.key:ro \
+  -e ORG_NAME="production" \
+  mcarvin8/sfmon:latest</code></pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Variable</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>SALESFORCE_JWT_CLIENT_ID</code></td><td>The app's consumer key. Setting it switches the org to JWT;
+        <code>SALESFORCE_AUTH_URL</code> is then ignored.</td></tr>
+      <tr><td><code>SALESFORCE_JWT_USERNAME</code></td><td>The monitoring user's username</td></tr>
+      <tr><td><code>SALESFORCE_JWT_KEY</code></td><td>The PEM private key: multi-line, or one line with literal <code>\n</code></td></tr>
+      <tr><td><code>SALESFORCE_JWT_KEY_FILE</code></td><td>A path to the key instead, such as a mounted secret. Wins if both are set.</td></tr>
+      <tr><td><code>SALESFORCE_JWT_LOGIN_URL</code></td><td>Default <code>https://login.salesforce.com</code>. Use
+        <code>https://test.salesforce.com</code> for sandboxes, or the org's My Domain URL.</td></tr>
+      <tr><td><code>SALESFORCE_JWT_AUDIENCE</code></td><td>Overrides the JWT <code>aud</code> claim. Rarely needed: SFMon uses
+        <code>test.salesforce.com</code> for sandbox and scratch org login URLs and <code>login.salesforce.com</code> otherwise.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="callout">SFMon logs Salesforce's error when a login fails. <code>user is not admin approved to access this app</code>
+    means step 3 is missing. <code>audience is invalid</code> means the login URL points at the wrong environment (production
+    vs. sandbox). <code>invalid_client_id</code> means the consumer key is wrong, or the app is still propagating, which can
+    take a few minutes after you create it.</p>
 
   <h2 id="docker">Docker</h2>
   <pre><code>docker run -d --name sfmon -p 9001:9001 \
@@ -71,6 +121,10 @@ sfmon --once --job monitor_salesforce_limits    # one job, even if it's disabled
   with:
     job-id: monitor_salesforce_limits
     auth-url: ${{ secrets.SF_AUTH_URL }}
+    # or, for the JWT bearer flow:
+    # jwt-client-id: ${{ vars.SF_CONSUMER_KEY }}
+    # jwt-username: sfmon@example.com
+    # jwt-key: ${{ secrets.SF_JWT_KEY }}
 
 - name: Use the parsed metrics
   run: echo '${{ steps.limits.outputs.metrics-json }}' | jq .</code></pre>
@@ -78,7 +132,11 @@ sfmon --once --job monitor_salesforce_limits    # one job, even if it's disabled
     <thead><tr><th>Input</th><th>Required</th><th>Maps to</th></tr></thead>
     <tbody>
       <tr><td><code>job-id</code></td><td>yes</td><td><code>sfmon --once --job &lt;id&gt;</code></td></tr>
-      <tr><td><code>auth-url</code></td><td>yes</td><td><code>SALESFORCE_AUTH_URL</code></td></tr>
+      <tr><td><code>auth-url</code></td><td>yes, unless using JWT</td><td><code>SALESFORCE_AUTH_URL</code></td></tr>
+      <tr><td><code>jwt-client-id</code></td><td>for JWT</td><td><code>SALESFORCE_JWT_CLIENT_ID</code> (v4.2.0+)</td></tr>
+      <tr><td><code>jwt-username</code></td><td>for JWT</td><td><code>SALESFORCE_JWT_USERNAME</code></td></tr>
+      <tr><td><code>jwt-key</code></td><td>for JWT</td><td><code>SALESFORCE_JWT_KEY</code>: store it as a secret</td></tr>
+      <tr><td><code>jwt-login-url</code></td><td>no</td><td><code>SALESFORCE_JWT_LOGIN_URL</code></td></tr>
       <tr><td><code>org-name</code></td><td>no</td><td><code>ORG_NAME</code></td></tr>
     </tbody>
   </table></div>
@@ -108,6 +166,9 @@ sfmon --once --job monitor_salesforce_limits    # one job, even if it's disabled
   -e SALESFORCE_AUTH_URL_PROD="force://..." \
   -e SALESFORCE_AUTH_URL_SANDBOX_UAT="force://..." \
   mcarvin8/sfmon:latest</code></pre>
+  <p>For the JWT bearer flow, set the org's suffixed variables instead: <code>SALESFORCE_JWT_CLIENT_ID_PROD</code>,
+    <code>SALESFORCE_JWT_USERNAME_PROD</code>, <code>SALESFORCE_JWT_KEY_FILE_PROD</code>. Each org picks its own flow, so one
+    container can mix them.</p>
   <p>Every metric is labelled with its org. An org whose credentials fail is logged and skipped at startup without blocking the
     rest. Raise <code>SCHEDULER_MAX_WORKERS</code> (default <code>min(orgs × 2, 20)</code>) if jobs queue behind each other.</p>
   <p><strong>One container per org</strong> is the alternative when you want separate restarts and resource limits: run one
@@ -119,10 +180,50 @@ sfmon --once --job monitor_salesforce_limits    # one job, even if it's disabled
     <code>AWS_SECRETS_PREFIX</code> such as <code>sfmon/</code>.</p>
   <ul>
     <li>Store the raw <code>force://...</code> URL as a SecretString, not JSON.</li>
+    <li>JWT private keys work the same way: SFMon reads <code>SALESFORCE_JWT_KEY</code> (or <code>_&lt;NAME&gt;</code>) from
+      Secrets Manager as raw PEM, unless <code>SALESFORCE_JWT_KEY_FILE</code> is set. The client id and username stay plain
+      environment variables.</li>
     <li>Region and credentials come from boto3's usual chain (an IAM role, <code>AWS_REGION</code>, and so on). The minimum IAM
       permission is <code>secretsmanager:GetSecretValue</code> on those secrets.</li>
     <li>Secrets are fetched on every connect and reconnect, so a rotated secret takes effect without a restart.</li>
     <li>The Docker image includes boto3; with pip, install <code>sfmon[aws]</code>.</li>
+  </ul>
+
+  <h2 id="tls">TLS for /metrics</h2>
+  <p class="meta">New in v4.2.0.</p>
+  <p>Some metrics carry personal data: <code>sfmon_dormant_users</code> has <code>username</code> and <code>email</code> labels,
+    and <code>sfmon_forbidden_profile_users</code> and <code>sfmon_hourly_large_queries</code> name users. By default the endpoint is
+    plain HTTP. Encrypt it when scrapes cross a network you don't control, or when your security review asks for encryption in
+    transit.</p>
+  <ul>
+    <li><strong>HTTPS:</strong> set <code>METRICS_TLS_CERT_FILE</code> and <code>METRICS_TLS_KEY_FILE</code>. Scrapes are
+      encrypted and Prometheus can check it's talking to SFMon, but anyone who can reach the port can still read the metrics.</li>
+    <li><strong>mTLS:</strong> also set <code>METRICS_TLS_CLIENT_CA_FILE</code>. SFMon refuses any connection without a client
+      certificate signed by that CA, so only your scrapers can read the metrics.</li>
+  </ul>
+  <pre><code>docker run -d --name sfmon -p 9001:9001 \
+  -e SALESFORCE_AUTH_URL="force://..." \
+  -e METRICS_TLS_CERT_FILE=/tls/tls.crt \
+  -e METRICS_TLS_KEY_FILE=/tls/tls.key \
+  -e METRICS_TLS_CLIENT_CA_FILE=/tls/client-ca.crt \
+  -v /host/path/tls:/tls:ro \
+  mcarvin8/sfmon:latest</code></pre>
+  <pre><code>scrape_configs:
+  - job_name: sfmon
+    scheme: https
+    tls_config:
+      ca_file: /etc/prometheus/sfmon-ca.crt        # CA that signed SFMon's certificate
+      cert_file: /etc/prometheus/sfmon-client.crt  # mTLS only
+      key_file: /etc/prometheus/sfmon-client.key   # mTLS only
+    static_configs:
+      - targets: ["&lt;host&gt;:9001"]</code></pre>
+  <ul>
+    <li>Once TLS is on, plain HTTP is refused. A missing or invalid file stops SFMon at startup with an error naming the variable,
+      rather than quietly serving plain HTTP.</li>
+    <li>The certificate is loaded at startup. After it's renewed (cert-manager, for example), restart SFMon or roll the pod.</li>
+    <li>The Docker health check follows these variables, so the container stays healthy with TLS or mTLS on.</li>
+    <li>You can skip it when a service mesh already encrypts pod-to-pod traffic, when Prometheus scrapes over localhost or from a
+      sidecar, or with OTLP push.</li>
   </ul>
 
   <h2 id="otlp">OTLP push</h2>

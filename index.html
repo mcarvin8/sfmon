@@ -86,7 +86,8 @@
   <h2 id="quick-start">Quick start</h2>
   <ol class="steps prose">
     <li><strong>Get an auth URL</strong> for a dedicated monitoring user. An API Only User whose password never expires won't get
-      locked out. Store the <code>force://...</code> URL as a secret.</li>
+      locked out. Store the <code>force://...</code> URL as a secret. Rather not depend on a refresh token? Use the
+      <a href="deploy/#jwt">JWT bearer flow</a> with an app certificate instead.</li>
   </ol>
   <pre><code>sf org login web --alias sfmon-prod
 sf org auth show-sfdx-auth-url --target-org sfmon-prod --no-prompt</code></pre>
@@ -100,7 +101,8 @@ sf org auth show-sfdx-auth-url --target-org sfmon-prod --no-prompt</code></pre>
 
 curl http://localhost:9001/metrics</code></pre>
   <ol class="steps prose" start="3">
-    <li><strong>Scrape it</strong> from Prometheus:</li>
+    <li><strong>Scrape it</strong> from Prometheus. To encrypt scrapes or limit who can read them, turn on
+      <a href="deploy/#tls">TLS or mTLS</a>.</li>
   </ol>
   <pre><code>scrape_configs:
   - job_name: sfmon
