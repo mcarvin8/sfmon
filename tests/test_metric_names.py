@@ -100,6 +100,10 @@ def test_docs_have_promql_examples():
     assert any("```promql" in d.read_text(encoding="utf-8") for d in docs)
 
 
+# Metrics added after v4.0 have no v3 name, so no compat rule records them.
+NO_V3_NAME = {"sfmon_deployment_count", "sfmon_validation_count"}
+
+
 def test_compat_rules_record_from_defined_metrics():
     rules = (ROOT / "prometheus" / "sfmon-v3-compat.rules.yml").read_text(encoding="utf-8")
     records = re.findall(r"- record: (\S+)", rules)
@@ -107,7 +111,7 @@ def test_compat_rules_record_from_defined_metrics():
     assert (
         len(records)
         == len(exprs)
-        == len(DEFINED - {g.name for g in GAUGES if g.name.startswith("sfmon_job_")})
+        == len(DEFINED - NO_V3_NAME - {g.name for g in GAUGES if g.name.startswith("sfmon_job_")})
     )
     assert set().union(*(_referenced(e) for e in exprs)) <= DEFINED
     assert not set(records) & DEFINED
