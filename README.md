@@ -10,8 +10,8 @@ source and has no history in common with `main`.
 - `configure/`: presets, schedules, custom SOQL metrics, file-based reports.
 - `alerting/`: PromQL rules, alerts on SFMon itself, built-in Slack alerts.
 - `assets/site.css`: shared styles, based on the aplint site's.
-- `assets/dashboards/`: Grafana screenshots of the included dashboards, taken on a scratch org
-  with demo data.
+- `assets/dashboards/`: Grafana screenshots of the included dashboards, taken on a scratch org running
+  the sfdx-hardis training's Helios Energy app, with generated batch jobs and deployments.
 - `assets/og.png`: the link preview image, drawn from `assets/og.html` (see the comment in it).
 
 The pages are written by hand from `README.md` and `docs/` on `main`, which stay the full

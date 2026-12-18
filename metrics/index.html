@@ -141,11 +141,20 @@
         <td>Health Check, Apex, Users, Profiles &amp; Permission Sets, Queues &amp; Public Groups, Dashboards, Workflow Rules</td></tr>
     </tbody>
   </table></div>
-  <p class="muted">The screenshots below come from a scratch org with demo data, a few minutes after SFMon started, so trends are
-    short and panels that read event logs are left out.</p>
-  <figure class="shot"><img src="../assets/dashboards/limits-licenses.png" width="1200" height="716" loading="lazy"
-    alt="Grafana: the top 10 org limits by percent used, and user licenses used against total">
-    <figcaption>Production Monitoring: org limits by percent used, and license seats.</figcaption></figure>
+  <p class="muted">The screenshots below come from a scratch org running the Helios Energy demo app from the
+    <a href="https://github.com/hardisgroupcom/sfdx-hardis-training">sfdx-hardis training</a>, with batch jobs, deployments and a
+    second user added over two hours. Panels that read event logs are left out, since scratch orgs have no Event Monitoring.</p>
+  <figure class="shot narrow"><img src="../assets/dashboards/flex-queue.png" width="760" height="320" loading="lazy"
+    alt="Grafana: Apex flex queue depth over an hour, rising to about 30 queued batch jobs three times and draining back down">
+    <figcaption>Production Monitoring: the Apex flex queue filling with batch jobs and draining. The queue holds 100; past that,
+      Salesforce rejects new batch jobs.</figcaption></figure>
+  <figure class="shot"><img src="../assets/dashboards/limits-licenses.png" width="1200" height="742" loading="lazy"
+    alt="Grafana: the top 10 org limits with daily async Apex executions climbing, and Salesforce user licenses at 100 percent">
+    <figcaption>Production Monitoring: daily async Apex executions climbing through the day, and every Salesforce license
+      assigned.</figcaption></figure>
+  <figure class="shot"><img src="../assets/dashboards/async-apex.png" width="1200" height="322" loading="lazy"
+    alt="Grafana: async Apex jobs by type over time, and a donut of completed, holding and processing jobs">
+    <figcaption>Production Monitoring: async Apex jobs by type, and how many are completed, holding or processing.</figcaption></figure>
   <figure class="shot"><img src="../assets/dashboards/deployments.png" width="1200" height="472" loading="lazy"
     alt="Grafana: deployment time against pending time, deployment success rate, and deployment counts">
     <figcaption>Auditing: deployment success rate, counts, and time spent deploying and waiting.</figcaption></figure>

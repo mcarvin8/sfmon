@@ -84,3 +84,4 @@
   .shot { margin: 16px 0 24px; }
   .shot img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
   .shot figcaption { color: var(--text-2); font-size: 13px; margin-top: 6px; }
+  .shot.narrow img { max-width: 760px; }
