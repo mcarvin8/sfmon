@@ -141,6 +141,20 @@
         <td>Health Check, Apex, Users, Profiles &amp; Permission Sets, Queues &amp; Public Groups, Dashboards, Workflow Rules</td></tr>
     </tbody>
   </table></div>
+  <p class="muted">The screenshots below come from a scratch org with demo data, a few minutes after SFMon started, so trends are
+    short and panels that read event logs are left out.</p>
+  <figure class="shot"><img src="../assets/dashboards/limits-licenses.png" width="1200" height="716" loading="lazy"
+    alt="Grafana: the top 10 org limits by percent used, and user licenses used against total">
+    <figcaption>Production Monitoring: org limits by percent used, and license seats.</figcaption></figure>
+  <figure class="shot"><img src="../assets/dashboards/deployments.png" width="1200" height="472" loading="lazy"
+    alt="Grafana: deployment time against pending time, deployment success rate, and deployment counts">
+    <figcaption>Auditing: deployment success rate, counts, and time spent deploying and waiting.</figcaption></figure>
+  <figure class="shot"><img src="../assets/dashboards/health-check.png" width="1200" height="825" loading="lazy"
+    alt="Grafana: a Security Health Check score of 69 percent and a table of settings by risk">
+    <figcaption>Tech Debt: the Security Health Check score and every setting that falls short.</figcaption></figure>
+  <figure class="shot"><img src="../assets/dashboards/access-review.png" width="1200" height="638" loading="lazy"
+    alt="Grafana: permission sets and profiles with few active users, and queues with no members">
+    <figcaption>Tech Debt: permission sets and profiles almost nobody uses, and queues with no members.</figcaption></figure>
 
   <h2 id="v3">Coming from v3</h2>
   <p>v4 renamed every metric to start with <code>sfmon_</code> and made every label snake_case; values are unchanged. The

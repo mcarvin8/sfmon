@@ -81,3 +81,6 @@
   table.compare td:first-child { color: var(--text-2); font-weight: 600; white-space: nowrap; }
   @media (max-width: 640px) { .hero h1 { font-size: 30px; } .features.two { grid-template-columns: 1fr; } }
   @media (min-width: 720px) { .areas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .shot { margin: 16px 0 24px; }
+  .shot img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
+  .shot figcaption { color: var(--text-2); font-size: 13px; margin-top: 6px; }
