@@ -59,7 +59,8 @@ def hourly_report_export_records(sf):
         hourly_report_export_metric.clear()
         log_query = "SELECT Id FROM EventLogFile WHERE EventType = 'ReportExport' and Interval = 'Hourly' ORDER BY LogDate DESC LIMIT 1"
 
-        api_log_records = parse_logs(sf, log_query)
+        # parse_logs returns None when the org has no log for the hour (or no Event Monitoring).
+        api_log_records = parse_logs(sf, log_query) or []
 
         for row in api_log_records:
             user_name = get_user_name(sf, row["USER_ID"])

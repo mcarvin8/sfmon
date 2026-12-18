@@ -172,6 +172,21 @@ class TestExposeApexExceptionMetrics:
             expose_apex_exception_metrics(mock_sf)
         mock_detail.labels.assert_not_called()
 
+    def test_handles_no_log_file(self, mock_sf):
+        """parse_logs returns None when the org has no ApexUnexpectedException log."""
+        from sfmon.ops.apex_jobs import expose_apex_exception_metrics
+
+        mock_detail = MagicMock()
+        mock_category = MagicMock()
+        with (
+            patch("sfmon.ops.apex_jobs.parse_logs", return_value=None),
+            patch("sfmon.ops.apex_jobs.apex_exception_details_gauge", mock_detail),
+            patch("sfmon.ops.apex_jobs.apex_exception_category_count_gauge", mock_category),
+        ):
+            expose_apex_exception_metrics(mock_sf)
+        mock_detail.labels.assert_not_called()
+        mock_category.labels.assert_not_called()
+
     def test_handles_missing_key_gracefully(self, mock_sf):
         from sfmon.ops.apex_jobs import expose_apex_exception_metrics
 
