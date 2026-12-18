@@ -43,7 +43,8 @@ dependencies = [
 aws = ["boto3>=1.28,<2"]
 
 [project.urls]
-Homepage = "https://github.com/mcarvin8/sfmon"
+Homepage = "https://mcarvin8.github.io/sfmon/"
+Repository = "https://github.com/mcarvin8/sfmon"
 Documentation = "https://github.com/mcarvin8/sfmon/tree/main/docs"
 Issues = "https://github.com/mcarvin8/sfmon/issues"
 
