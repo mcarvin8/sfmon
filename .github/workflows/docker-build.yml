@@ -10,7 +10,13 @@ on:
 
 jobs:
   docker-build:
-    runs-on: ubuntu-latest
+    # The published image is multi-arch (see release-please.yml), so build and
+    # smoke-test it natively on both architectures.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
 
     steps:
       - name: Checkout code
