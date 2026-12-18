@@ -5,7 +5,7 @@
         "builtIn": 1,
         "datasource": {
           "type": "grafana",
-          "uid": "cip-o11y-aws-prd-us-west-2-theta"
+          "uid": "-- Grafana --"
         },
         "enable": true,
         "hide": true,
@@ -61,7 +61,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "All apex jobs in a \"Holding\" status in the flex queue",
           "fieldConfig": {
@@ -116,7 +116,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -135,7 +135,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "All apex jobs in a \"Holding\" status in the flex queue",
           "fieldConfig": {
@@ -218,7 +218,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -251,7 +251,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "The # of open incidents against Salesforce production over time.",
           "fieldConfig": {
@@ -337,7 +337,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -360,7 +360,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Displays incident details, showing only unique combinations of Severity and Incident ID. The time reflects when each combination first appeared.",
           "fieldConfig": {
@@ -457,7 +457,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -567,7 +567,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "The top API usage limits in real-time",
           "fieldConfig": {
@@ -636,7 +636,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -672,7 +672,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-aws-prd-us-west-2-theta-mimir"
+            "uid": "${datasource}"
           },
           "description": "This panel shows the percentage of API usage relative to its limit, excluding any API where usage was at 0% during the time range.",
           "fieldConfig": {
@@ -789,7 +789,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "max by (limit_name) (sfmon_org_limit_usage_percent)",
@@ -821,7 +821,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "User licenses in Salesforce define the baseline level of features and permissions that a user can access within the Salesforce environment, determining what apps, objects, and functionalities are available to them based on their assigned license type.",
           "fieldConfig": {
@@ -888,7 +888,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -910,7 +910,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Count of total licenses and used licenses ",
           "fieldConfig": {
@@ -1035,7 +1035,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1053,7 +1053,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "builder",
@@ -1072,7 +1072,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1136,7 +1136,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Usage-based entitlements licenses in Salesforce are licenses that track and limit the consumption of specific features or services based on usage metrics, such as API calls or storage, rather than per-user allocations.",
           "fieldConfig": {
@@ -1203,7 +1203,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1225,7 +1225,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Count of total licenses and used licenses",
           "fieldConfig": {
@@ -1352,7 +1352,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1371,7 +1371,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1390,7 +1390,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1462,7 +1462,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Licenses to grants access to additional features or permissions beyond the standard Salesforce license. It allows administrators to assign specific sets of permissions to users on top of their existing user license, enabling more granular control over feature access and customization.",
           "fieldConfig": {
@@ -1529,7 +1529,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1551,7 +1551,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Permissionset Active Licenses details",
           "fieldConfig": {
@@ -1680,7 +1680,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1698,7 +1698,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1717,7 +1717,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1795,7 +1795,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Displays Top 10 Bulk API usage by entity type",
           "fieldConfig": {
@@ -1846,7 +1846,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1883,7 +1883,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Details of Top 5 Bulk API batches with respect to User ID,  Entity Type and Job ID",
           "fieldConfig": {
@@ -1999,7 +1999,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -2085,7 +2085,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Details of Top 5 Bulk API batches with respect to Entity Type and User ID",
           "fieldConfig": {
@@ -2185,7 +2185,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -2284,7 +2284,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "fieldConfig": {
             "defaults": {
@@ -2370,7 +2370,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -2388,7 +2388,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "fieldConfig": {
             "defaults": {
@@ -2447,7 +2447,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -2465,7 +2465,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "fieldConfig": {
             "defaults": {
@@ -2547,7 +2547,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -2565,7 +2565,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "fieldConfig": {
             "defaults": {
@@ -2649,7 +2649,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -2667,7 +2667,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "fieldConfig": {
             "defaults": {
@@ -2747,7 +2747,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -2769,7 +2769,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Average Salesforce Synchronous Apex Run Time (Last 1hr) by Quiddity",
           "fieldConfig": {
@@ -2850,7 +2850,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "builder",
@@ -3008,7 +3008,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Average Salesforce Asynchronous Apex Run Time (Last 1hr) by Quiddity",
           "fieldConfig": {
@@ -3089,7 +3089,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "builder",
@@ -3247,7 +3247,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Average Salesforce Synchronous Apex CPU Time (Last 1hr) by Quiddity",
           "fieldConfig": {
@@ -3328,7 +3328,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -3486,7 +3486,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Average Salesforce Asynchronous Apex CPU Time (Last 1hr) by Quiddity",
           "fieldConfig": {
@@ -3567,7 +3567,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -3725,7 +3725,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Average Salesforce Synchronous Apex Execution Time (Last 1hr) by Quiddity",
           "fieldConfig": {
@@ -3806,7 +3806,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -3964,7 +3964,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Average Salesforce Asynchronous Apex Execution Time (Last 1hr) by Quiddity",
           "fieldConfig": {
@@ -4045,7 +4045,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -4203,7 +4203,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Average Salesforce Synchronous Apex Database Time (Last 1hr) by Quiddity",
           "fieldConfig": {
@@ -4283,7 +4283,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -4441,7 +4441,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Average Salesforce Asynchronous Apex Database Time (Last 1hr) by Quiddity",
           "fieldConfig": {
@@ -4522,7 +4522,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -4680,7 +4680,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Average Salesforce Synchronous Apex CalloutTime (Last 1hr) by Quiddity",
           "fieldConfig": {
@@ -4760,7 +4760,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -4918,7 +4918,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Average Salesforce Asynchronous Apex Callout Time (Last 1hr) by Quiddity",
           "fieldConfig": {
@@ -4998,7 +4998,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -5156,7 +5156,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "",
           "fieldConfig": {
@@ -5288,7 +5288,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -5306,7 +5306,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -5325,7 +5325,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -5344,7 +5344,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -5363,7 +5363,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -5396,7 +5396,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "",
           "fieldConfig": {
@@ -5516,7 +5516,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -5534,7 +5534,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -5553,7 +5553,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -5572,7 +5572,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -5591,7 +5591,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -5624,7 +5624,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Experienced Page Time (EPT) for 'LightningPageView'.",
           "fieldConfig": {
@@ -5675,7 +5675,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -5698,7 +5698,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Experienced Page Time (EPT) for 'LightningPageView'.",
           "fieldConfig": {
@@ -5790,7 +5790,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -5813,7 +5813,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Experienced Page Time (EPT) for 'LightningPageView'.",
           "fieldConfig": {
@@ -5903,7 +5903,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -5926,7 +5926,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "The average time users spend on a specific page across all sessions",
           "fieldConfig": {
@@ -5977,7 +5977,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -6000,7 +6000,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Experienced Page Time (EPT) for 'LightningPageView'.",
           "fieldConfig": {
@@ -6089,7 +6089,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "builder",
@@ -6112,7 +6112,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "fieldConfig": {
             "defaults": {
@@ -6346,7 +6346,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -6360,7 +6360,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -6375,7 +6375,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "sum(sfmon_apex_max_run_time_milliseconds) by (entry_point, quiddity)",
@@ -6389,7 +6389,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -6404,7 +6404,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "sum(sfmon_apex_avg_cpu_time_milliseconds) by (entry_point, quiddity)",
@@ -6418,7 +6418,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -6433,7 +6433,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -6448,7 +6448,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -6463,7 +6463,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -6540,7 +6540,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Refers to the errors that occur during the execution of Apex code",
           "fieldConfig": {
@@ -6591,7 +6591,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -6610,7 +6610,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Data categorized based on Types of exceptions occurred in last 1hr",
           "fieldConfig": {
@@ -6693,7 +6693,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -6708,7 +6708,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -6728,7 +6728,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Details displayed based on CPU Timeout exceptions occurred in last 1hr",
           "fieldConfig": {
@@ -6826,7 +6826,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -6879,7 +6879,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Details displayed based on Row Lock errors occurred in last 1hr",
           "fieldConfig": {
@@ -6977,7 +6977,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -7030,7 +7030,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "",
           "fieldConfig": {
@@ -7084,7 +7084,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -7108,7 +7108,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Top Long Running Requests by Average Runtime with Runtime > 5 seconds",
           "fieldConfig": {
@@ -7294,7 +7294,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -7385,7 +7385,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Top Long Running Requests by Count with Runtime > 5 seconds",
           "fieldConfig": {
@@ -7571,7 +7571,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -7669,10 +7669,23 @@
   "templating": {
     "list": [
       {
+        "current": {},
+        "hide": 0,
+        "includeAll": false,
+        "label": "Data source",
+        "multi": false,
+        "name": "datasource",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "regex": "",
+        "type": "datasource"
+      },
+      {
         "baseFilters": [],
         "datasource": {
           "type": "prometheus",
-          "uid": "cip-o11y-aws-prd-us-west-2-theta"
+          "uid": "${datasource}"
         },
         "filters": [],
         "name": "Filters",

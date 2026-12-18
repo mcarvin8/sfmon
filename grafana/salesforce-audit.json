@@ -5,7 +5,7 @@
         "builtIn": 1,
         "datasource": {
           "type": "grafana",
-          "uid": "cip-o11y-aws-prd-us-west-2-theta"
+          "uid": "-- Grafana --"
         },
         "enable": true,
         "hide": true,
@@ -63,7 +63,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "cip-o11y-aws-prd-us-west-2-theta"
+        "uid": "${datasource}"
       },
       "description": "Users querying more than 10,000 records per hour",
       "fieldConfig": {
@@ -144,7 +144,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "editorMode": "code",
           "expr": "max by (user_name, entity_name, method) (sfmon_hourly_large_queries) > 0",
@@ -173,7 +173,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "cip-o11y-aws-prd-us-west-2-theta"
+        "uid": "${datasource}"
       },
       "description": "Changes from SetupAuditTrail (aggregate view by action/section/user group — full per-record detail including user, timestamp, delegate user, and display text is emitted as structured JSON logs, see audit/audit_trail.py)",
       "fieldConfig": {
@@ -237,7 +237,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "editorMode": "code",
           "expr": "sfmon_audit_trail_suspicious_records",
@@ -308,7 +308,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Changes to organization-wide default sharing settings (aggregate view by action/user group — full per-change detail including date, user, and display text is emitted as structured JSON logs, see audit/sharing_settings.py)",
           "fieldConfig": {
@@ -373,7 +373,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "sfmon_audit_trail_sharing_changes > 0",
@@ -443,7 +443,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Tracks assignments of pre-production profiles in production, which are violations of Separation of Duties (SoD).",
           "fieldConfig": {
@@ -499,7 +499,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "exemplar": false,
@@ -574,7 +574,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "",
           "fieldConfig": {
@@ -627,7 +627,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -650,7 +650,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Count of user logins by browser and status in the lookback window. Per-login coordinates (lat/long, user) are no longer Prometheus labels — they're emitted as structured JSON logs, see audit/user_login.py geolocation()",
           "fieldConfig": {
@@ -710,7 +710,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "sfmon_login_browser_count",
@@ -751,7 +751,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "",
           "fieldConfig": {
@@ -804,7 +804,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -827,7 +827,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "",
           "fieldConfig": {
@@ -880,7 +880,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -917,7 +917,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Average deployment times and average pending times for production deployments/validations over the past month.",
           "fieldConfig": {
@@ -1000,7 +1000,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1017,7 +1017,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "disableTextWrap": false,
               "editorMode": "code",
@@ -1035,7 +1035,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "avg(avg_over_time(sfmon_deployment_duration_minutes{status=\"Succeeded\"}[30m]))",
@@ -1048,7 +1048,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "avg(avg_over_time(sfmon_deployment_pending_minutes{status=\"Succeeded\"}[30m]))",
@@ -1061,7 +1061,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "avg(avg_over_time(sfmon_validation_pending_minutes[30m]))",
@@ -1074,7 +1074,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "avg(avg_over_time(sfmon_validation_duration_minutes[30m]))",
@@ -1087,7 +1087,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "avg(avg_over_time(sfmon_validation_duration_minutes{status=\"Succeeded\"}[30m]))",
@@ -1100,7 +1100,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "avg(avg_over_time(sfmon_validation_pending_minutes{status=\"Succeeded\"}[30m]))",
@@ -1118,7 +1118,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Success rates for deployments and validations in production over the month.",
           "fieldConfig": {
@@ -1207,7 +1207,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "count(sfmon_deployment_status{status=\"Succeeded\"}) / count(sfmon_deployment_status{}) * 100",
@@ -1219,7 +1219,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "count(sfmon_validation_status{status=\"Succeeded\"}) / count(sfmon_validation_status{}) * 100",
@@ -1237,7 +1237,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Success rate of production deployments over the past month.",
           "fieldConfig": {
@@ -1295,7 +1295,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "count(sfmon_deployment_status{status=\"Succeeded\"}) / count(sfmon_deployment_status{}) * 100",
@@ -1312,7 +1312,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Total production deployments over the past month.",
           "fieldConfig": {
@@ -1362,7 +1362,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "count(sfmon_deployment_status)",
@@ -1379,7 +1379,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Total successful production deployments over the past month.",
           "fieldConfig": {
@@ -1429,7 +1429,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "count(sfmon_deployment_status{status=\"Succeeded\"})",
@@ -1446,7 +1446,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Average production deployment time over the past month.",
           "fieldConfig": {
@@ -1496,7 +1496,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "avg(avg_over_time(sfmon_deployment_duration_minutes[30m]))",
@@ -1513,7 +1513,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Average successful production deployment time over the past month.",
           "fieldConfig": {
@@ -1563,7 +1563,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "avg(avg_over_time(sfmon_deployment_duration_minutes{status=\"Succeeded\"}[30m]))",
@@ -1580,7 +1580,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Average production deployment pending time over the past month.",
           "fieldConfig": {
@@ -1630,7 +1630,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "avg(avg_over_time(sfmon_deployment_pending_minutes[30m]))",
@@ -1647,7 +1647,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Success rate of production validations over the past month.",
           "fieldConfig": {
@@ -1705,7 +1705,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "count(sfmon_validation_status{status=\"Succeeded\"}) / count(sfmon_validation_status{}) * 100",
@@ -1722,7 +1722,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Total production validations over the past month.",
           "fieldConfig": {
@@ -1772,7 +1772,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "count(sfmon_validation_status)",
@@ -1789,7 +1789,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Total successful production validations over the past month.",
           "fieldConfig": {
@@ -1839,7 +1839,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "count(sfmon_validation_status{status=\"Succeeded\"})",
@@ -1856,7 +1856,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Average production validation time over the past month.",
           "fieldConfig": {
@@ -1906,7 +1906,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "avg(avg_over_time(sfmon_validation_duration_minutes[30m]))",
@@ -1923,7 +1923,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Average successful production validation time over the past month.",
           "fieldConfig": {
@@ -1973,7 +1973,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "avg(avg_over_time(sfmon_validation_duration_minutes{status=\"Succeeded\"}[30m]))",
@@ -1990,7 +1990,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "cip-o11y-aws-prd-us-west-2-theta"
+            "uid": "${datasource}"
           },
           "description": "Average production validation pending time over the past month.",
           "fieldConfig": {
@@ -2040,7 +2040,7 @@
             {
               "datasource": {
                 "type": "prometheus",
-                "uid": "cip-o11y-aws-prd-us-west-2-theta"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
               "expr": "avg(avg_over_time(sfmon_validation_pending_minutes[30m]))",
@@ -2064,7 +2064,20 @@
   "schemaVersion": 41,
   "tags": [],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "current": {},
+        "hide": 0,
+        "includeAll": false,
+        "label": "Data source",
+        "multi": false,
+        "name": "datasource",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "regex": "",
+        "type": "datasource"
+      }]
   },
   "time": {
     "from": "now-24h",
