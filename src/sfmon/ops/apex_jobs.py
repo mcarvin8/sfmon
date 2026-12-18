@@ -156,7 +156,8 @@ def expose_apex_exception_metrics(sf):
         SELECT Id FROM EventLogFile WHERE EventType = 'ApexUnexpectedException' and Interval = 'Hourly'
         ORDER BY LogDate DESC LIMIT 1
     """
-    apex_unexpected_exception_records = list(parse_logs(sf, apex_unexpected_exception_query))
+    # parse_logs returns None when the org has no log for the hour (or no Event Monitoring).
+    apex_unexpected_exception_records = list(parse_logs(sf, apex_unexpected_exception_query) or [])
 
     exception_category_counts = {}
 

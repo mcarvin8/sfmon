@@ -62,10 +62,12 @@ class TestHourlyReportExportRecords:
         with (
             patch("sfmon.audit.report_export.parse_logs", return_value=None),
             patch("sfmon.audit.report_export.hourly_report_export_metric", mock_gauge),
+            patch("sfmon.audit.report_export.logger") as mock_logger,
         ):
-            hourly_report_export_records(
-                mock_sf
-            )  # Should not raise (iterating None → exception → caught)
+            # No ReportExport log for the hour (or no Event Monitoring) is not an error.
+            hourly_report_export_records(mock_sf)
+        mock_gauge.labels.assert_not_called()
+        mock_logger.error.assert_not_called()
 
     def test_handles_exception(self, mock_sf):
         from sfmon.audit.report_export import hourly_report_export_records
