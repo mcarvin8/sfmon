@@ -54,12 +54,53 @@ Common errors are logged with Salesforce's response: `audience is invalid` means
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `METRICS_PORT` | `9001` | Prometheus scrape port inside the container |
+| `METRICS_TLS_CERT_FILE` | unset | PEM server certificate (chain). Serves the metrics endpoint over HTTPS. See [below](#optional--metrics-endpoint-tls). |
+| `METRICS_TLS_KEY_FILE` | unset | PEM private key for that certificate. Not needed if the key is in the cert file. |
+| `METRICS_TLS_CLIENT_CA_FILE` | unset | PEM CA bundle. Requires every scraper to present a client certificate from this CA (mTLS). |
 | `CONFIG_FILE_PATH` | `/app/sfmon/config.json` | JSON config path (optional; mount file + set path if needed). Default only exists inside the Docker image — pip installs (`sfmon` console script) must set this explicitly, e.g. `/etc/sfmon/config.json` |
 | `QUERY_TIMEOUT_SECONDS` | `30` | SOQL query timeout |
 | `REQUESTS_TIMEOUT_SECONDS` | `300` | HTTP timeout (Event Log, Trust API, etc.) |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
 | `ORG_NAME` | `""` | Value injected as the `org` label on **every** Prometheus metric. Set this to a human-readable identifier for your Salesforce org (e.g. `production`, `sandbox-uat`) so you can filter or aggregate across multiple SFMon instances in the same Prometheus/Grafana setup. If unset, the label is present but empty. **Ignored in fleet mode** — org names there come from `config.json`'s `orgs` list instead. |
 | `SCHEDULER_MAX_WORKERS` | `min(orgs * 2, 20)` | Size of the APScheduler thread pool. Raise this if you run many orgs and see jobs queueing behind each other at shared cron ticks. |
+
+## Optional — metrics endpoint TLS
+
+By default `/metrics` is plain HTTP. Some metrics carry personal data (`sfmon_dormant_users` and `sfmon_dormant_portal_users` have `username` and `email` labels; `sfmon_forbidden_profile_users` and `sfmon_hourly_large_queries` name users), so encrypt the endpoint when scrapes cross a network you don't control, or when your security review asks for encryption in transit.
+
+- **HTTPS:** set `METRICS_TLS_CERT_FILE` and `METRICS_TLS_KEY_FILE`. Scrapes are encrypted, and Prometheus can verify it's talking to SFMon. Anyone who can reach the port can still read the metrics.
+- **mTLS:** also set `METRICS_TLS_CLIENT_CA_FILE`. SFMon then refuses any connection without a client certificate signed by that CA, so only your scrapers can read the metrics.
+
+Plain HTTP is refused once TLS is on. A missing or invalid file, or a CA or key without a certificate, stops SFMon at startup with an error naming the variable, rather than falling back to plain HTTP.
+
+```bash
+docker run -d --name sfmon -p 9001:9001 \
+  -e SALESFORCE_AUTH_URL="force://..." \
+  -e METRICS_TLS_CERT_FILE=/tls/tls.crt \
+  -e METRICS_TLS_KEY_FILE=/tls/tls.key \
+  -e METRICS_TLS_CLIENT_CA_FILE=/tls/client-ca.crt \
+  -v /host/path/tls:/tls:ro \
+  mcarvin8/sfmon:latest
+```
+
+```yaml
+# prometheus.yml
+scrape_configs:
+  - job_name: sfmon
+    scheme: https
+    tls_config:
+      ca_file: /etc/prometheus/sfmon-ca.crt       # CA that signed SFMon's certificate
+      cert_file: /etc/prometheus/sfmon-client.crt # mTLS only
+      key_file: /etc/prometheus/sfmon-client.key  # mTLS only
+      # server_name: sfmon.monitoring.svc         # if the target address isn't in the cert
+    static_configs:
+      - targets: ["<host>:9001"]
+```
+
+Notes:
+- The certificate is loaded once at startup. After rotating it (e.g. cert-manager renewing a Kubernetes secret), restart SFMon or roll the pod to serve the new one.
+- The Docker `HEALTHCHECK` follows these variables: it checks HTTPS without verifying the certificate, and under mTLS, where it has no client certificate, it only checks that the port accepts connections.
+- Not needed when a service mesh (Istio, Linkerd) already encrypts pod-to-pod traffic, when Prometheus scrapes over localhost or from a sidecar, or with OTLP push, where the exporter's `https://` endpoint covers transport.
 
 ## Optional — secrets backend
 
