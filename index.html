@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SFMon: Salesforce monitoring for Prometheus and Grafana</title>
+<meta name="description" content="SFMon watches your Salesforce orgs and exposes governor limits, Apex health, licenses, security, tech debt and deployments as Prometheus metrics, with Grafana dashboards and alerts in the stack you already run.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SFMon">
+<meta property="og:title" content="SFMon: Salesforce monitoring for Prometheus and Grafana">
+<meta property="og:description" content="Governor limits, Apex health, licenses, security, tech debt and deployments as Prometheus metrics, with Grafana dashboards included.">
+<meta property="og:url" content="https://mcarvin8.github.io/sfmon/">
+<meta property="og:image" content="https://mcarvin8.github.io/sfmon/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="SFMon: Salesforce monitoring for Prometheus and Grafana">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://mcarvin8.github.io/sfmon/">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<nav class="top"><a class="brand" href="./">SFMon</a><a href="metrics/">Metrics</a><a href="deploy/">Deploy</a><a href="configure/">Configure</a><a href="alerting/">Alerting</a><a href="https://github.com/mcarvin8/sfmon">GitHub</a></nav>
+<main>
+  <section class="hero">
+    <h1>SFMon</h1>
+    <p class="tagline">Salesforce monitoring for Prometheus and Grafana: limits, Apex health, licenses, security, tech debt and
+      deployments, in the same dashboards and alerts as the rest of your infrastructure.</p>
+    <div class="actions">
+      <a class="btn primary" href="#quick-start">Get started</a>
+      <a class="btn" href="metrics/">What it measures</a>
+      <a class="btn" href="deploy/">Deploy</a>
+      <a class="btn" href="https://github.com/mcarvin8/sfmon">GitHub</a>
+      <span class="version" id="version"></span>
+    </div>
+    <div class="tiles" id="stats">
+      <div class="tile"><a href="metrics/">
+        <div class="label">Collector jobs</div>
+        <div class="value">40+</div>
+        <div class="note">On default schedules, no config file needed</div>
+      </a></div>
+      <div class="tile"><a href="https://pypi.org/project/sfmon/">
+        <div class="label">Latest release</div>
+        <div class="value" id="pypi-version">&mdash;</div>
+        <div class="note">Docker Hub, PyPI and GitHub Marketplace</div>
+      </a></div>
+      <div class="tile"><a href="metrics/#dashboards">
+        <div class="label">Grafana dashboards</div>
+        <div class="value">3</div>
+        <div class="note">Monitoring, audit and tech debt</div>
+      </a></div>
+    </div>
+  </section>
+
+  <h2>Salesforce as another scrape target</h2>
+  <div class="prose">
+    <p>SFMon is one process with no database and no UI. It polls your Salesforce orgs on a schedule and serves what it finds on
+      <code>:9001/metrics</code>. Your Prometheus-compatible backend (Prometheus, Victoria Metrics, Grafana Cloud, an OTel
+      Collector) keeps the history, Grafana shows it, and Alertmanager routes alerts to the receivers you already use.</p>
+    <p>It's built for SRE and DevOps teams that already run Prometheus and look after one or more Salesforce orgs.</p>
+  </div>
+
+  <h2>What it measures</h2>
+  <div class="areas">
+    <div class="area" style="--c: var(--s1)"><a href="metrics/#core"><h3>Governor limits</h3>
+      <p>Every org limit (API requests, bulk queries, data storage) as used, max and % used, every 5 minutes.</p></a></div>
+    <div class="area" style="--c: var(--s1)"><a href="metrics/#ops"><h3>Apex health</h3>
+      <p>Flex queue depth, long-running requests, concurrency errors, uncaught exceptions, async job status.</p></a></div>
+    <div class="area" style="--c: var(--s1)"><a href="metrics/#ops"><h3>Bulk API</h3>
+      <p>Daily and hourly activity across Bulk API 1.0 and 2.0.</p></a></div>
+    <div class="area" style="--c: var(--s1)"><a href="metrics/#core"><h3>Licenses</h3>
+      <p>User licenses, permission set licenses and usage-based entitlements: used vs. total.</p></a></div>
+    <div class="area" style="--c: var(--s2)"><a href="metrics/#core"><h3>Instance &amp; Trust</h3>
+      <p>Your org's pod, active incidents from trust.salesforce.com, scheduled maintenance.</p></a></div>
+    <div class="area" style="--c: var(--s2)"><a href="metrics/#audit"><h3>Security &amp; compliance</h3>
+      <p>Forbidden profile assignments, logins, suspicious audit trail activity, report exports, large SOQL queries, sharing
+        changes.</p></a></div>
+    <div class="area" style="--c: var(--s3)"><a href="metrics/#tech-debt"><h3>Tech debt</h3>
+      <p>Dormant users, deprecated Apex API versions, unused permission sets, workflow rules, empty queues and groups, PMD
+        violations.</p></a></div>
+    <div class="area" style="--c: var(--s3)"><a href="metrics/#audit"><h3>Deployments</h3>
+      <p>Deployment and validation status and timing.</p></a></div>
+    <div class="area" style="--c: var(--text-2)"><a href="alerting/#self"><h3>SFMon itself</h3>
+      <p>Whether each job's last run succeeded, when it last succeeded, and how long it took.</p></a></div>
+  </div>
+
+  <h2 id="quick-start">Quick start</h2>
+  <ol class="steps prose">
+    <li><strong>Get an auth URL</strong> for a dedicated monitoring user. An API Only User whose password never expires won't get
+      locked out. Store the <code>force://...</code> URL as a secret.</li>
+  </ol>
+  <pre><code>sf org login web --alias sfmon-prod
+sf org auth show-sfdx-auth-url --target-org sfmon-prod --no-prompt</code></pre>
+  <ol class="steps prose" start="2">
+    <li><strong>Run SFMon.</strong> <code>ORG_NAME</code> becomes the <code>org</code> label on every metric.</li>
+  </ol>
+  <pre><code>docker run -d --name sfmon -p 9001:9001 \
+  -e SALESFORCE_AUTH_URL="force://..." \
+  -e ORG_NAME="production" \
+  mcarvin8/sfmon:latest
+
+curl http://localhost:9001/metrics</code></pre>
+  <ol class="steps prose" start="3">
+    <li><strong>Scrape it</strong> from Prometheus:</li>
+  </ol>
+  <pre><code>scrape_configs:
+  - job_name: sfmon
+    static_configs:
+      - targets: ["&lt;host&gt;:9001"]</code></pre>
+  <ol class="steps prose" start="4">
+    <li><strong>Import the dashboards</strong> from <a href="https://github.com/mcarvin8/sfmon/tree/main/grafana"><code>grafana/</code></a>
+      and point them at your Prometheus data source.</li>
+    <li><strong>Check every job can do its work.</strong> After the first run, any job that failed or couldn't run its queries
+      reports <code>0</code>:</li>
+  </ol>
+  <pre><code>sfmon_job_success == 0</code></pre>
+  <p class="callout">The usual cause is the monitoring user lacking access to an object or event log. SFMon's logs show the job
+    and the error Salesforce returned. Fix the permission and the next run reports <code>1</code>.</p>
+  <p>No Docker? <code>pip install sfmon</code> and run <code>sfmon</code>. No Prometheus to scrape with? Set
+    <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> and SFMon pushes metrics and logs over OTLP. See <a href="deploy/">Deploy</a>.</p>
+
+  <h2>Run it your way</h2>
+  <div class="features two">
+    <div class="feature"><h3>Always-on service</h3>
+      <p>One container, every job on its schedule, <code>/metrics</code> always current. <a href="deploy/#docker">Docker</a> or
+        <a href="deploy/#pip">pip</a>.</p></div>
+    <div class="feature"><h3>One-shot from CI</h3>
+      <p><code>sfmon --once</code> runs every enabled job once, prints the metrics and exits non-zero on a failure, so a scheduled
+        pipeline goes red. <a href="deploy/#once">One-shot mode</a>.</p></div>
+    <div class="feature"><h3>GitHub Action</h3>
+      <p>Run one job as a workflow step and gate on its metrics, parsed to JSON.
+        <a href="deploy/#action">Use the action</a>.</p></div>
+    <div class="feature"><h3>Many orgs, one container</h3>
+      <p>Fleet mode polls several orgs on their own schedules and labels every metric with its org.
+        <a href="deploy/#fleet">Fleet mode</a>.</p></div>
+    <div class="feature"><h3>Your own SOQL metrics</h3>
+      <p>Add gauges for CPQ, Billing or your custom objects from <code>config.json</code>, with no code and no custom image.
+        <a href="configure/#custom">Custom metrics</a>.</p></div>
+    <div class="feature"><h3>Alerts where you want them</h3>
+      <p>PromQL rules through Alertmanager, or built-in Slack alerts that post once when a breach opens and once when it resolves.
+        <a href="alerting/">Alerting</a>.</p></div>
+  </div>
+
+  <h2 id="compare">How it compares</h2>
+  <div class="scroll">
+  <table class="compare">
+    <thead><tr><th></th><th>SFMon</th><th>Salesforce proactive monitoring (paid)</th><th>sfdx-hardis org monitoring</th></tr></thead>
+    <tbody>
+      <tr><td>Model</td><td>Always-on process serving <code>/metrics</code>, or a scheduled CI job via <code>--once</code></td><td>Salesforce TAM/CSM engagement and event log files</td><td>Scheduled CI jobs</td></tr>
+      <tr><td>Output</td><td>Time-series metrics</td><td>Salesforce reports and guided reviews</td><td>Git diffs, Slack/Teams notifications, pipeline artifacts</td></tr>
+      <tr><td>Alerting</td><td>PromQL and Alertmanager, or built-in Slack</td><td>Salesforce notifications and reviews</td><td>Slack/Teams from CI</td></tr>
+      <tr><td>Data stays in your stack</td><td>Yes</td><td>No</td><td>Partly</td></tr>
+      <tr><td>Cost</td><td>Free; you run the container or CI job</td><td>Paid add-on</td><td>Free; you run the CI job</td></tr>
+      <tr><td>Best for</td><td>Teams on Prometheus who want Salesforce as another scrape target</td><td>Teams buying Salesforce-managed oversight</td><td>Metadata backup and drift detection in CI</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted">SFMon and sfdx-hardis work well together: Hardis handles metadata backup and change detection, SFMon provides
+    continuous time series.</p>
+
+  <p class="callout">Upgrading from v3? v4 renamed every metric to start with <code>sfmon_</code>; values are unchanged. The
+    <a href="https://github.com/mcarvin8/sfmon/blob/main/docs/METRICS_MIGRATION.md">migration guide</a> lists old and new names
+    and recording rules that keep v3 queries working.</p>
+
+  <footer>
+    <p><a href="https://github.com/mcarvin8/sfmon">GitHub</a> &middot;
+      <a href="https://hub.docker.com/r/mcarvin8/sfmon">Docker Hub</a> &middot;
+      <a href="https://pypi.org/project/sfmon/">PyPI</a> &middot;
+      <a href="https://github.com/marketplace/actions/run-salesforce-monitoring">Marketplace</a> &middot;
+      <a href="https://github.com/mcarvin8/sfmon/blob/main/CHANGELOG.md">Changelog</a> &middot;
+      <a href="https://github.com/mcarvin8/sfmon/issues">Issues</a> &middot; MIT license &middot;
+      by Deep Suthar and <a href="https://mcarvin8.github.io/">Matt Carvin</a></p>
+  </footer>
+</main>
+<script>
+"use strict";
+// The version comes from PyPI when the page loads, so the page never goes stale.
+(async () => {
+  try {
+    const { info } = await (await fetch("https://pypi.org/pypi/sfmon/json")).json();
+    document.getElementById("pypi-version").textContent = `v${info.version}`;
+    document.getElementById("version").textContent = `Latest release: v${info.version}`;
+  } catch (_) {}
+})();
+</script>
+</body>
+</html>

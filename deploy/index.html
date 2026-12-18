@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deploy · SFMon</title>
+<meta name="description" content="Run SFMon as a Docker container or Python service, from a CI cron job with --once, as a GitHub Action step, or for many orgs from one container, with auth URLs from AWS Secrets Manager and OTLP push.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SFMon">
+<meta property="og:title" content="Deploy SFMon">
+<meta property="og:description" content="Docker, pip, one-shot CI runs, a GitHub Action, fleet mode, AWS Secrets Manager and OTLP push.">
+<meta property="og:url" content="https://mcarvin8.github.io/sfmon/deploy/">
+<meta property="og:image" content="https://mcarvin8.github.io/sfmon/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="SFMon: Salesforce monitoring for Prometheus and Grafana">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://mcarvin8.github.io/sfmon/deploy/">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><a class="brand" href="../">SFMon</a><a href="../metrics/">Metrics</a><a href="./" aria-current="page">Deploy</a><a href="../configure/">Configure</a><a href="../alerting/">Alerting</a><a href="https://github.com/mcarvin8/sfmon">GitHub</a></nav>
+<main class="prose">
+  <h1>Deploy SFMon</h1>
+  <p class="sub">An always-on service, a one-shot CI job, or a GitHub Action step; one org or a fleet. Every option reads the same
+    environment variables and <a href="../configure/">config file</a>.</p>
+
+  <h2 id="auth">Authentication</h2>
+  <p>SFMon signs in with an SFDX auth URL, which holds an OAuth refresh token. Use a dedicated monitoring user with API access;
+    making it an API Only User whose password never expires stops it from being locked out. It needs read access to whatever you
+    want monitored.</p>
+  <pre><code>sf org login web --alias sfmon-prod
+sf org auth show-sfdx-auth-url --target-org sfmon-prod --no-prompt</code></pre>
+  <p class="callout">The <code>force://...</code> URL is a long-lived credential: store it as a secret. The Salesforce CLI is only
+    needed to get it; SFMon doesn't use the CLI at runtime. When a session expires, SFMon reconnects with the same URL.</p>
+
+  <h2 id="docker">Docker</h2>
+  <pre><code>docker run -d --name sfmon -p 9001:9001 \
+  -e SALESFORCE_AUTH_URL="force://..." \
+  -e ORG_NAME="production" \
+  mcarvin8/sfmon:latest</code></pre>
+  <p>Metrics are served on <code>:9001/metrics</code> (<code>METRICS_PORT</code>). To use a config file, mount it at
+    <code>/app/sfmon/config.json</code> or set <code>CONFIG_FILE_PATH</code>.</p>
+
+  <h2 id="pip">pip</h2>
+  <pre><code>pip install sfmon
+SALESFORCE_AUTH_URL="force://..." ORG_NAME="production" sfmon</code></pre>
+  <p>Requires Python 3.11 or later. There's no default config path outside the container, so set <code>CONFIG_FILE_PATH</code> if
+    you use a config file. The package is also importable, for scripts that want one collector's logic without the service.</p>
+
+  <h2 id="once">One-shot mode from CI</h2>
+  <p>Don't want an always-on container? <code>sfmon --once</code> runs every enabled job a single time, prints the Prometheus
+    exposition text to stdout and exits. It's the same model as sfdx-hardis org monitoring: a scheduled pipeline instead of a
+    long-running process.</p>
+  <pre><code>docker run --rm -e SALESFORCE_AUTH_URL="force://..." mcarvin8/sfmon:latest --once
+sfmon --once --job monitor_salesforce_limits    # one job, even if it's disabled in config.json</code></pre>
+  <ul>
+    <li>Exit code <code>0</code> if every job succeeded, <code>1</code> if any job raised, had a failed Salesforce query, or the
+      org connection failed, so the pipeline goes red on a real problem.</li>
+    <li>Without <code>--job</code>, it runs whatever would run at service startup: the same presets, schedules and disabled
+      entries.</li>
+    <li>Archive the output as a pipeline artifact, push it to a Pushgateway with <code>curl --data-binary</code>, or
+      <code>grep</code> it for a threshold.</li>
+  </ul>
+
+  <h2 id="action">GitHub Action</h2>
+  <p>The same one-shot run as a workflow step, with the metrics as step outputs:</p>
+  <pre><code>- name: Check Salesforce API limits
+  id: limits
+  uses: mcarvin8/sfmon@v4
+  with:
+    job-id: monitor_salesforce_limits
+    auth-url: ${{ secrets.SF_AUTH_URL }}
+
+- name: Use the parsed metrics
+  run: echo '${{ steps.limits.outputs.metrics-json }}' | jq .</code></pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Input</th><th>Required</th><th>Maps to</th></tr></thead>
+    <tbody>
+      <tr><td><code>job-id</code></td><td>yes</td><td><code>sfmon --once --job &lt;id&gt;</code></td></tr>
+      <tr><td><code>auth-url</code></td><td>yes</td><td><code>SALESFORCE_AUTH_URL</code></td></tr>
+      <tr><td><code>org-name</code></td><td>no</td><td><code>ORG_NAME</code></td></tr>
+    </tbody>
+  </table></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Output</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>exit-code</code></td><td><code>0</code> success, <code>1</code> job failed, <code>2</code> unknown job id. The step fails on <code>1</code> and <code>2</code>.</td></tr>
+      <tr><td><code>metrics-raw</code></td><td>Prometheus exposition text for the run</td></tr>
+      <tr><td><code>metrics-json</code></td><td>The same metrics as a flat <code>{"metric_name{labels}": value}</code> object</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Any other variable SFMon reads can go in the step's <code>env:</code> block. The action is single-org; fleet
+    mode isn't wired into its inputs yet.</p>
+
+  <h2 id="fleet">Many orgs</h2>
+  <p><strong>Fleet mode</strong> polls several orgs from one container. List them in <code>config.json</code>; each name resolves
+    to a <code>SALESFORCE_AUTH_URL_&lt;NAME&gt;</code> variable, uppercased with non-alphanumerics as <code>_</code>:</p>
+  <pre><code>{
+  "orgs": ["prod", "sandbox-uat"],
+  "schedules": { "monitor_salesforce_limits": "*/5" },
+  "org_overrides": {
+    "sandbox-uat": { "schedules": { "monitor_salesforce_limits": "*/15" } }
+  }
+}</code></pre>
+  <pre><code>docker run -d --name sfmon -p 9001:9001 \
+  -v /host/path/config.json:/app/sfmon/config.json \
+  -e SALESFORCE_AUTH_URL_PROD="force://..." \
+  -e SALESFORCE_AUTH_URL_SANDBOX_UAT="force://..." \
+  mcarvin8/sfmon:latest</code></pre>
+  <p>Every metric is labelled with its org. An org whose credentials fail is logged and skipped at startup without blocking the
+    rest. Raise <code>SCHEDULER_MAX_WORKERS</code> (default <code>min(orgs × 2, 20)</code>) if jobs queue behind each other.</p>
+  <p><strong>One container per org</strong> is the alternative when you want separate restarts and resource limits: run one
+    container per org, each with its own <code>ORG_NAME</code>, and scrape each as its own target.</p>
+
+  <h2 id="secrets">AWS Secrets Manager</h2>
+  <p>Set <code>SECRETS_BACKEND=aws</code> and SFMon reads each auth URL from Secrets Manager under the same name
+    (<code>SALESFORCE_AUTH_URL</code> or <code>SALESFORCE_AUTH_URL_&lt;NAME&gt;</code>), with an optional
+    <code>AWS_SECRETS_PREFIX</code> such as <code>sfmon/</code>.</p>
+  <ul>
+    <li>Store the raw <code>force://...</code> URL as a SecretString, not JSON.</li>
+    <li>Region and credentials come from boto3's usual chain (an IAM role, <code>AWS_REGION</code>, and so on). The minimum IAM
+      permission is <code>secretsmanager:GetSecretValue</code> on those secrets.</li>
+    <li>Secrets are fetched on every connect and reconnect, so a rotated secret takes effect without a restart.</li>
+    <li>The Docker image includes boto3; with pip, install <code>sfmon[aws]</code>.</li>
+  </ul>
+
+  <h2 id="otlp">OTLP push</h2>
+  <p>Set <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> (for example <code>http://otel-collector:4318</code>) and SFMon also pushes
+    metrics and logs to an OTLP collector or backend: Datadog, Honeycomb, Grafana Alloy or an OTel Collector. <code>/metrics</code>
+    and stdout logs keep working. Standard OTel variables such as <code>OTEL_EXPORTER_OTLP_HEADERS</code> and
+    <code>OTEL_METRIC_EXPORT_INTERVAL</code> apply.</p>
+
+  <h2 id="image">Your own image</h2>
+  <p>Build from <code>docker/Dockerfile</code> when you change application code or need to bake in
+    <a href="../configure/#files">file-based reports</a>. For new metrics from SOQL you don't need one: use
+    <a href="../configure/#custom">custom metrics</a>.</p>
+  <pre><code>docker build -f docker/Dockerfile -t your-registry/sfmon:latest .</code></pre>
+
+  <p>Every variable, with defaults, is in
+    <a href="https://github.com/mcarvin8/sfmon/blob/main/docs/ENVIRONMENT.md">ENVIRONMENT.md</a>.</p>
+
+  <footer>
+    <p><a href="https://github.com/mcarvin8/sfmon">GitHub</a> &middot;
+      <a href="https://hub.docker.com/r/mcarvin8/sfmon">Docker Hub</a> &middot;
+      <a href="https://pypi.org/project/sfmon/">PyPI</a> &middot; MIT license &middot;
+      by Deep Suthar and <a href="https://mcarvin8.github.io/">Matt Carvin</a></p>
+  </footer>
+</main>
+</body>
+</html>

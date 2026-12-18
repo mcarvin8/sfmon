@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configure · SFMon</title>
+<meta name="description" content="Choose which SFMon jobs run and when with presets and schedules, add your own SOQL metrics for CPQ or custom objects, and set up the file-based PMD and permission set reports.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SFMon">
+<meta property="og:title" content="Configure SFMon">
+<meta property="og:description" content="Presets, schedules, custom SOQL metrics and file-based reports.">
+<meta property="og:url" content="https://mcarvin8.github.io/sfmon/configure/">
+<meta property="og:image" content="https://mcarvin8.github.io/sfmon/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="SFMon: Salesforce monitoring for Prometheus and Grafana">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://mcarvin8.github.io/sfmon/configure/">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><a class="brand" href="../">SFMon</a><a href="../metrics/">Metrics</a><a href="../deploy/">Deploy</a><a href="./" aria-current="page">Configure</a><a href="../alerting/">Alerting</a><a href="https://github.com/mcarvin8/sfmon">GitHub</a></nav>
+<main class="prose">
+  <h1>Configure SFMon</h1>
+  <p class="sub">With no config file, every job with a default schedule runs. A JSON config file narrows that down, changes
+    schedules, and adds your own metrics.</p>
+
+  <p>The file lives at <code>/app/sfmon/config.json</code> in the container; set <code>CONFIG_FILE_PATH</code> to keep it
+    elsewhere, and always with pip installs.</p>
+  <pre><code>-v /host/path/config.json:/app/sfmon/config.json</code></pre>
+
+  <h2 id="presets">Presets</h2>
+  <p>Pick one area with a single key. The three always-on jobs (limits, instance, licenses) run with every preset.</p>
+  <pre><code>{ "preset": "ops" }</code></pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Preset</th><th>Jobs</th></tr></thead>
+    <tbody>
+      <tr><td><code>ops</code></td><td>Apex flex queue, Bulk API (daily and hourly), page times, Apex execution and errors, deployments</td></tr>
+      <tr><td><code>audit</code></td><td>Large queries, forbidden profiles, report exports, logins, geolocation, suspicious audit trail, org-wide sharing</td></tr>
+      <tr><td><code>tech-debt</code></td><td>Permission sets, profiles, Apex API versions and code size, Security Health Check, workflow rules, dormant users, queues, public groups, dashboards, scheduled jobs</td></tr>
+    </tbody>
+  </table></div>
+  <p>Entries under <code>schedules</code> are merged on top of a preset, to add jobs or change a preset job's time:</p>
+  <pre><code>{
+  "preset": "ops",
+  "schedules": { "daily_analyse_bulk_api": "hour=9,minute=0" }
+}</code></pre>
+  <p>The full job list, by preset, is on the <a href="../metrics/">metrics page</a>.</p>
+
+  <h2 id="schedules">Schedules</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Situation</th><th>What runs</th></tr></thead>
+    <tbody>
+      <tr><td>No config file, or <code>schedules</code> empty</td><td>Every job with a default schedule. Opt-in jobs don't run.</td></tr>
+      <tr><td><code>preset</code> set</td><td>Always-on jobs, plus the preset's jobs and anything under <code>schedules</code>.</td></tr>
+      <tr><td><code>schedules</code> non-empty, no preset</td><td>Always-on jobs, plus only the jobs listed.</td></tr>
+      <tr><td>A job set to <code>"disabled"</code></td><td>Not that job. It's the only way to turn off an always-on job.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="callout">Once you list any job under <code>schedules</code> without a preset, you must list every non-always-on job
+    you want, including the ones you'd leave at their default time. <a href="https://github.com/mcarvin8/sfmon/blob/main/config.example.json"><code>config.example.json</code></a>
+    is a full list to trim.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Format</th><th>Example</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Minutes</td><td><code>"*/5"</code></td><td>Every 5 minutes</td></tr>
+      <tr><td>Key=value</td><td><code>"hour=7,minute=30"</code></td><td>Daily at 07:30</td></tr>
+      <tr><td>Key=value</td><td><code>"minute=5"</code></td><td>Hourly at :05</td></tr>
+      <tr><td>Cron</td><td><code>"5 * * * *"</code></td><td>Standard 5-field cron</td></tr>
+      <tr><td>Disable</td><td><code>"disabled"</code></td><td>Doesn't run</td></tr>
+    </tbody>
+  </table></div>
+  <p>Other keys: <code>exclude_users</code> leaves usernames out of the suspicious-activity check, and <code>orgs</code> with
+    <code>org_overrides</code> turn on <a href="../deploy/#fleet">fleet mode</a>.</p>
+
+  <h2 id="custom">Custom SOQL metrics</h2>
+  <p>Add your own gauges with no code and no custom image. Each entry runs one SOQL query on its own schedule and stores the result
+    in <code>sfmon_custom_&lt;name&gt;</code>. Use it for managed-package objects (CPQ, Billing, Field Service), your own custom
+    objects, or anything SFMon doesn't already cover.</p>
+  <pre><code>{
+  "custom_metrics": [
+    {
+      "name": "cpq_failed_calculations",
+      "description": "CPQ quote calculation jobs in a failed state",
+      "query": "SELECT COUNT() FROM SBQQ__RecordJob__c WHERE SBQQ__JobStatus__c = 'Failed'",
+      "schedule": "*/15"
+    },
+    {
+      "name": "cpq_primary_quotes_by_status",
+      "query": "SELECT SBQQ__Status__c status, COUNT(Id) total FROM SBQQ__Quote__c WHERE SBQQ__Primary__c = true GROUP BY SBQQ__Status__c",
+      "schedule": "minute=10",
+      "value_field": "total",
+      "labels": { "status": "status" }
+    }
+  ]
+}</code></pre>
+  <pre><code>sfmon_custom_cpq_failed_calculations{org="prod"} 3
+sfmon_custom_cpq_primary_quotes_by_status{org="prod",status="Draft"} 41
+sfmon_custom_cpq_primary_quotes_by_status{org="prod",status="Approved"} 12</code></pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Key</th><th>Required</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>name</code></td><td>yes</td><td>snake_case. The gauge is <code>sfmon_custom_&lt;name&gt;</code>, the job id <code>custom_&lt;name&gt;</code>.</td></tr>
+      <tr><td><code>query</code></td><td>yes</td><td>A SOQL <code>SELECT</code></td></tr>
+      <tr><td><code>schedule</code></td><td>yes</td><td>Any schedule format, or <code>"disabled"</code></td></tr>
+      <tr><td><code>description</code></td><td>no</td><td>Metric help text</td></tr>
+      <tr><td><code>value_field</code></td><td>no</td><td>The field holding each row's value. Without it, the value is the record count.</td></tr>
+      <tr><td><code>labels</code></td><td>no</td><td>Label name to field path, such as <code>"owner": "Owner.Name"</code>. Needs <code>value_field</code>.</td></tr>
+      <tr><td><code>api</code></td><td>no</td><td><code>"rest"</code> (default) or <code>"tooling"</code> for objects such as <code>ApexClass</code> or <code>Flow</code></td></tr>
+      <tr><td><code>orgs</code></td><td>no</td><td>Fleet mode: only these orgs, such as where the package is installed</td></tr>
+      <tr><td><code>max_series</code></td><td>no</td><td>Row cap, default 500</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>SFMon checks every custom metric at startup and exits with code 2 on any problem, including an unknown key, so a typo
+      like <code>lables</code> fails instead of being ignored.</li>
+    <li>A failed query clears that org's series instead of leaving stale numbers, and <code>sfmon_job_success</code> reports it.</li>
+    <li>Each run is at least one API call per org: every 5 minutes is 288 calls a day.</li>
+    <li>Labelling by <code>Id</code> or <code>Name</code> creates a series per record. Aggregate with <code>GROUP BY</code>.</li>
+    <li>The config can query anything the monitoring user can read, and label values are exported as plain text. Review changes
+      to <code>config.json</code> like code.</li>
+  </ul>
+  <p>Ratios and thresholds belong in Prometheus recording or alert rules. More in
+    <a href="https://github.com/mcarvin8/sfmon/blob/main/docs/CUSTOM_METRICS.md">CUSTOM_METRICS.md</a>.</p>
+
+  <h2 id="files">File-based reports: PMD and minimal permission sets</h2>
+  <p><code>monitor_pmd_code_smells</code> and <code>monitor_minimal_perm_sets</code> read reports you generate, so they're never
+    in a preset and never run by default. The published image doesn't include the files.</p>
+  <ol class="steps">
+    <li>Generate <code>pmd-report.xml</code> and <code>minimal-perm-sets.json</code> in CI. The
+      <a href="https://github.com/mcarvin8/sfmon/blob/main/.github/workflows/update-local-reports.yml"><code>update-local-reports.yml</code></a>
+      workflow does this with a <code>SALESFORCE_AUTH_URL</code> secret.</li>
+    <li>Get them into the container: mount them (a volume or ConfigMap) at <code>/app/sfmon/tech_debt/</code>, or build a
+      private image with them baked in. Set <code>PMD_RULESET_PATH</code> to your ruleset.</li>
+    <li>Add both jobs under <code>schedules</code>:</li>
+  </ol>
+  <pre><code>{
+  "preset": "tech-debt",
+  "schedules": {
+    "monitor_pmd_code_smells": "hour=3,minute=10",
+    "monitor_minimal_perm_sets": "hour=2,minute=20"
+  }
+}</code></pre>
+  <p>Details in <a href="https://github.com/mcarvin8/sfmon/blob/main/docs/ADVANCED.md">ADVANCED.md</a>. Every key is in
+    <a href="https://github.com/mcarvin8/sfmon/blob/main/docs/CONFIGURATION.md">CONFIGURATION.md</a>.</p>
+
+  <footer>
+    <p><a href="https://github.com/mcarvin8/sfmon">GitHub</a> &middot;
+      <a href="https://hub.docker.com/r/mcarvin8/sfmon">Docker Hub</a> &middot;
+      <a href="https://pypi.org/project/sfmon/">PyPI</a> &middot; MIT license &middot;
+      by Deep Suthar and <a href="https://mcarvin8.github.io/">Matt Carvin</a></p>
+  </footer>
+</main>
+</body>
+</html>

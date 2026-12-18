@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metrics · SFMon</title>
+<meta name="description" content="Every SFMon collector job, its default schedule and the Prometheus metrics it exposes: governor limits, licenses, Trust, Apex, Bulk API, deployments, audit and tech debt, plus the three Grafana dashboards.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SFMon">
+<meta property="og:title" content="What SFMon measures">
+<meta property="og:description" content="Every collector job, its default schedule, its Prometheus metrics, and the Grafana dashboards that show them.">
+<meta property="og:url" content="https://mcarvin8.github.io/sfmon/metrics/">
+<meta property="og:image" content="https://mcarvin8.github.io/sfmon/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="SFMon: Salesforce monitoring for Prometheus and Grafana">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://mcarvin8.github.io/sfmon/metrics/">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><a class="brand" href="../">SFMon</a><a href="./" aria-current="page">Metrics</a><a href="../deploy/">Deploy</a><a href="../configure/">Configure</a><a href="../alerting/">Alerting</a><a href="https://github.com/mcarvin8/sfmon">GitHub</a></nav>
+<main class="prose">
+  <h1>What SFMon measures</h1>
+  <p class="sub">Every collector job, grouped the way the <a href="../configure/#presets">presets</a> group them, with its default
+    schedule and the metrics it exposes. Every metric carries an <code>org</code> label.</p>
+
+  <p>Job ids are what you use in <code>config.json</code> and with <code>sfmon --once --job</code>. Times use the container's
+    local timezone, usually UTC. Metrics answer "is something wrong right now" and keep labels low-cardinality; the per-record
+    detail behind them (which user, which deployment) goes to stdout as JSON log lines under an <code>event</code> field, for Loki,
+    CloudWatch Logs, Datadog or any JSON log pipeline.</p>
+
+  <h2 id="core">Always on: limits, Trust and licenses</h2>
+  <p>These run with every preset and every config. To change their cadence or turn one off, list it under
+    <code>schedules</code>.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Job</th><th>Default</th><th>Measures</th></tr></thead>
+    <tbody>
+      <tr><td><code>monitor_salesforce_limits</code></td><td>Every 5 min</td><td>Every org limit: used, max and % used</td></tr>
+      <tr><td><code>get_salesforce_instance</code></td><td>Every 5 min</td><td>The org's pod, Trust incidents and scheduled maintenance</td></tr>
+      <tr><td><code>get_salesforce_licenses</code></td><td>Hourly at :15</td><td>User, permission set and usage-based entitlement licenses</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted"><code>sfmon_org_limit_usage_percent</code>, <code>sfmon_user_license_seats</code>,
+    <code>sfmon_user_license_seats_used</code>, <code>sfmon_user_license_usage_percent</code>,
+    <code>sfmon_permission_set_license_seats</code>, <code>sfmon_permission_set_license_seats_used</code>,
+    <code>sfmon_permission_set_license_usage_percent</code>, <code>sfmon_usage_based_entitlement_seats</code>,
+    <code>sfmon_usage_based_entitlement_seats_used</code>, <code>sfmon_usage_based_entitlement_usage_percent</code>,
+    <code>sfmon_trust_incidents</code>, <code>sfmon_trust_maintenance</code></p>
+
+  <h2 id="ops">Ops: Apex, Bulk API, performance and deployments</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Job</th><th>Default</th><th>Measures</th></tr></thead>
+    <tbody>
+      <tr><td><code>monitor_apex_flex_queue</code></td><td>Every 5 min</td><td>Depth of the Apex flex queue</td></tr>
+      <tr><td><code>hourly_analyse_bulk_api</code></td><td>Hourly at :05</td><td>Hourly Bulk API 1.0 and 2.0 activity</td></tr>
+      <tr><td><code>get_deployment_status</code></td><td>Hourly at :55</td><td>Deployment and validation status and timing</td></tr>
+      <tr><td><code>get_salesforce_ept_and_apt</code></td><td>06:00</td><td>Experienced and average page times</td></tr>
+      <tr><td><code>async_apex_job_status</code></td><td>06:30</td><td>Batch, future and queueable job status</td></tr>
+      <tr><td><code>monitor_apex_execution_time</code></td><td>06:45</td><td>Long-running Apex requests</td></tr>
+      <tr><td><code>async_apex_execution_summary</code></td><td>07:00</td><td>Aggregated async Apex execution</td></tr>
+      <tr><td><code>concurrent_apex_errors</code></td><td>07:15</td><td>Concurrent Apex limit errors</td></tr>
+      <tr><td><code>expose_apex_exception_metrics</code></td><td>07:25</td><td>Uncaught Apex exceptions</td></tr>
+      <tr><td><code>daily_analyse_bulk_api</code></td><td>07:30</td><td>Daily Bulk API 1.0 and 2.0 activity</td></tr>
+      <tr><td><code>expose_concurrent_long_running_apex_errors</code></td><td>07:35</td><td>Concurrent and long-running Apex errors</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Long-running thresholds default to 5 and 10 seconds (<code>LONG_RUNNING_APEX_MS</code>,
+    <code>VERY_LONG_RUNNING_APEX_MS</code>). Metrics include <code>sfmon_apex_flex_queue_jobs</code>,
+    <code>sfmon_apex_executions</code>, <code>sfmon_apex_long_running_executions_percent</code>,
+    <code>sfmon_apex_concurrent_long_running_errors</code>, <code>sfmon_apex_exceptions_by_category</code>,
+    <code>sfmon_async_apex_jobs</code>, <code>sfmon_bulk_api_daily_batches</code>, <code>sfmon_bulk_api2_hourly_batches</code>,
+    <code>sfmon_experienced_page_time_seconds</code>, <code>sfmon_deployment_status</code>,
+    <code>sfmon_deployment_duration_minutes</code>, <code>sfmon_validation_status</code> and
+    <code>sfmon_validation_duration_minutes</code>.</p>
+
+  <h2 id="audit">Audit: security and compliance</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Job</th><th>Default</th><th>Measures</th></tr></thead>
+    <tbody>
+      <tr><td><code>hourly_observe_user_querying_large_records</code></td><td>Hourly at :25</td><td>SOQL queries returning large row counts</td></tr>
+      <tr><td><code>monitor_forbidden_profile_assignments</code></td><td>Hourly at :35</td><td>Active users on profiles you've forbidden</td></tr>
+      <tr><td><code>hourly_report_export_records</code></td><td>Hourly at :45</td><td>Report exports</td></tr>
+      <tr><td><code>monitor_login_events</code></td><td>06:15</td><td>Login successes, failures and unique users</td></tr>
+      <tr><td><code>geolocation</code></td><td>08:00</td><td>Login locations and browsers</td></tr>
+      <tr><td><code>expose_suspicious_records</code></td><td>08:15</td><td>Suspicious audit trail and setup changes</td></tr>
+      <tr><td><code>monitor_org_wide_sharing_settings</code></td><td>08:30</td><td>Org-wide default sharing changes</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted"><code>sfmon_hourly_large_queries</code>, <code>sfmon_forbidden_profile_users</code>,
+    <code>sfmon_hourly_report_exports</code>, <code>sfmon_login_success_count</code>, <code>sfmon_login_failure_count</code>,
+    <code>sfmon_login_unique_count</code>, <code>sfmon_login_browser_count</code>,
+    <code>sfmon_audit_trail_suspicious_records</code>, <code>sfmon_audit_trail_sharing_changes</code>. Exclude users from the
+    suspicious-activity check with <code>exclude_users</code> in <a href="../configure/">config.json</a>.</p>
+
+  <h2 id="tech-debt">Tech debt</h2>
+  <p>Runs daily, off-peak, between 02:00 and 05:55.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Job</th><th>Default</th><th>Measures</th></tr></thead>
+    <tbody>
+      <tr><td><code>unassigned_permission_sets</code></td><td>02:00</td><td>Permission sets assigned to no one</td></tr>
+      <tr><td><code>perm_sets_limited_users</code></td><td>02:15</td><td>Permission sets with very few users</td></tr>
+      <tr><td><code>profile_assignment_under5</code></td><td>02:30</td><td>Profiles with fewer than N active users</td></tr>
+      <tr><td><code>profile_no_active_users</code></td><td>02:45</td><td>Profiles with no active users</td></tr>
+      <tr><td><code>apex_classes_api_version</code></td><td>03:00</td><td>Apex classes on old API versions</td></tr>
+      <tr><td><code>apex_used_limits_monitoring</code></td><td>03:05</td><td>Apex code size against the org's character limit</td></tr>
+      <tr><td><code>apex_triggers_api_version</code></td><td>03:15</td><td>Triggers on old API versions</td></tr>
+      <tr><td><code>security_health_check</code></td><td>03:30</td><td>Security Health Check score</td></tr>
+      <tr><td><code>salesforce_health_risks</code></td><td>03:45</td><td>Security Health Check risks</td></tr>
+      <tr><td><code>workflow_rules_monitoring</code></td><td>04:00</td><td>Legacy workflow rules still in use</td></tr>
+      <tr><td><code>dormant_salesforce_users</code></td><td>04:15</td><td>Internal users inactive for N days</td></tr>
+      <tr><td><code>dormant_portal_users</code></td><td>04:30</td><td>Portal and community users inactive for N days</td></tr>
+      <tr><td><code>total_queues_per_object</code></td><td>04:45</td><td>Queues per object</td></tr>
+      <tr><td><code>queues_with_no_members</code></td><td>05:00</td><td>Queues with no members</td></tr>
+      <tr><td><code>queues_with_zero_open_cases</code></td><td>05:15</td><td>Case queues with no open cases</td></tr>
+      <tr><td><code>public_groups_with_no_members</code></td><td>05:30</td><td>Public groups with no members</td></tr>
+      <tr><td><code>dashboards_with_inactive_users</code></td><td>05:45</td><td>Dashboards running as inactive users</td></tr>
+      <tr><td><code>scheduled_apex_jobs_monitoring</code></td><td>05:55</td><td>Scheduled Apex jobs</td></tr>
+      <tr><td><code>monitor_pmd_code_smells</code></td><td>Opt-in</td><td>PMD violations from a report you generate</td></tr>
+      <tr><td><code>monitor_minimal_perm_sets</code></td><td>Opt-in</td><td>Minimal permission sets from a report you generate</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">The last two read files you generate in CI and mount into the container, so they never run by default. See
+    <a href="../configure/#files">file-based reports</a>.</p>
+
+  <h2 id="custom">Your own metrics</h2>
+  <p>Anything that's a SOQL result can be a gauge named <code>sfmon_custom_&lt;name&gt;</code>, configured in
+    <code>config.json</code>. See <a href="../configure/#custom">custom metrics</a>.</p>
+
+  <h2 id="dashboards">Grafana dashboards</h2>
+  <p>Import the JSON files in <a href="https://github.com/mcarvin8/sfmon/tree/main/grafana"><code>grafana/</code></a> and point
+    them at your Prometheus data source. They use the v4 metric names.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Dashboard</th><th>Rows</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://github.com/mcarvin8/sfmon/blob/main/grafana/salesforce-monitoring.json">Salesforce Production Monitoring</a></td>
+        <td>Apex Flex Queue, Incidents, API Usage, Licenses Usage, Bulk API Usage, Performance, Errors</td></tr>
+      <tr><td><a href="https://github.com/mcarvin8/sfmon/blob/main/grafana/salesforce-audit.json">Salesforce Auditing</a></td>
+        <td>Large Query Monitoring, Audit Trail Records, Org-Wide Sharing Settings Changes, Profiles, User Login, Deployments</td></tr>
+      <tr><td><a href="https://github.com/mcarvin8/sfmon/blob/main/grafana/salesforce-tech-debt-monitoring.json">Salesforce Tech Debt Monitoring</a></td>
+        <td>Health Check, Apex, Users, Profiles &amp; Permission Sets, Queues &amp; Public Groups, Dashboards, Workflow Rules</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="v3">Coming from v3</h2>
+  <p>v4 renamed every metric to start with <code>sfmon_</code> and made every label snake_case; values are unchanged. The
+    <a href="https://github.com/mcarvin8/sfmon/blob/main/docs/METRICS_MIGRATION.md">migration guide</a> maps every old name to its
+    new one, and <a href="https://github.com/mcarvin8/sfmon/blob/main/prometheus/sfmon-v3-compat.rules.yml"><code>sfmon-v3-compat.rules.yml</code></a>
+    records the old names from the new ones so existing queries keep working while you switch.</p>
+
+  <footer>
+    <p><a href="https://github.com/mcarvin8/sfmon">GitHub</a> &middot;
+      <a href="https://hub.docker.com/r/mcarvin8/sfmon">Docker Hub</a> &middot;
+      <a href="https://pypi.org/project/sfmon/">PyPI</a> &middot; MIT license &middot;
+      by Deep Suthar and <a href="https://mcarvin8.github.io/">Matt Carvin</a></p>
+  </footer>
+</main>
+</body>
+</html>
