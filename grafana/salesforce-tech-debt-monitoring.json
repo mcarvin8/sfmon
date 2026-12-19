@@ -2071,6 +2071,165 @@
           ],
           "transparent": true,
           "type": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Custom permission sets with 5 or fewer permissions, as a share of all custom permission sets. Candidates to merge.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [],
+              "noValue": "Opt-in",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 20
+                  }
+                ]
+              },
+              "unit": "percent"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 12,
+            "w": 4,
+            "x": 0,
+            "y": 63
+          },
+          "id": 168,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "max(sfmon_minimal_permission_sets_percent)",
+              "format": "table",
+              "instant": true,
+              "range": false,
+              "legendFormat": "",
+              "refId": "A"
+            }
+          ],
+          "title": "Minimal Permission Sets %",
+          "type": "stat"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "From the minimal-perm-sets.json report (monitor_minimal_perm_sets).",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "color-text"
+                },
+                "filterable": true,
+                "inspect": true
+              },
+              "mappings": [],
+              "noValue": "No data. This job is opt-in and reads a file you mount: see docs/ADVANCED.md.",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 12,
+            "w": 20,
+            "x": 4,
+            "y": 63
+          },
+          "id": 169,
+          "options": {
+            "cellHeight": "sm",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "fields": ""
+            },
+            "showHeader": true
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "max by(org, permission_set_name, permission_count, file_path) (sfmon_minimal_permission_sets)",
+              "format": "table",
+              "instant": true,
+              "range": false,
+              "legendFormat": "",
+              "refId": "A"
+            }
+          ],
+          "title": "Permission Sets with 5 or Fewer Permissions",
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "org": "Org",
+                  "permission_set_name": "Permission Set",
+                  "permission_count": "Permissions",
+                  "file_path": "File",
+                  "Value": "Count"
+                }
+              }
+            }
+          ],
+          "type": "table"
         }
       ],
       "title": "Profiles & Permission Sets",
@@ -2872,6 +3031,197 @@
         }
       ],
       "title": "Workflow Rules",
+      "type": "row"
+    },
+    {
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 9
+      },
+      "id": 170,
+      "panels": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "PMD findings across the org's Apex, per rule (monitor_pmd_code_smells).",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "color-text"
+                },
+                "filterable": true,
+                "inspect": true
+              },
+              "mappings": [],
+              "noValue": "No data. This job is opt-in and reads a file you mount: see docs/ADVANCED.md.",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 14,
+            "w": 8,
+            "x": 0,
+            "y": 10
+          },
+          "id": 171,
+          "options": {
+            "cellHeight": "sm",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "fields": ""
+            },
+            "showHeader": true
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "sort_desc(sum by(rule_name) (sfmon_pmd_code_smells))",
+              "format": "table",
+              "instant": true,
+              "range": false,
+              "legendFormat": "",
+              "refId": "A"
+            }
+          ],
+          "title": "PMD Code Smells by Rule",
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "rule_name": "Rule",
+                  "Value": "Findings"
+                }
+              }
+            }
+          ],
+          "type": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Each class or trigger with PMD violations, by rule, with the lines they start on.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "color-text"
+                },
+                "filterable": true,
+                "inspect": true
+              },
+              "mappings": [],
+              "noValue": "No data. This job is opt-in and reads a file you mount: see docs/ADVANCED.md.",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 14,
+            "w": 16,
+            "x": 8,
+            "y": 10
+          },
+          "id": 172,
+          "options": {
+            "cellHeight": "sm",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "fields": ""
+            },
+            "showHeader": true
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "max by(org, apex_name, rule_name, start_lines) (sfmon_pmd_apex_violations)",
+              "format": "table",
+              "instant": true,
+              "range": false,
+              "legendFormat": "",
+              "refId": "A"
+            }
+          ],
+          "title": "PMD Violations by Apex Class or Trigger",
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "org": "Org",
+                  "apex_name": "Apex Class or Trigger",
+                  "rule_name": "Rule",
+                  "start_lines": "Lines",
+                  "Value": "Violations"
+                }
+              }
+            }
+          ],
+          "type": "table"
+        }
+      ],
+      "title": "Code Quality (PMD)",
       "type": "row"
     }
   ],
