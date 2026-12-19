@@ -254,7 +254,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sfmon_security_health_check_score",
+              "expr": "max without(grade) (sfmon_security_health_check_score)",
               "hide": false,
               "instant": false,
               "legendFormat": "Health Check Score",
