@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.3.0](https://github.com/mcarvin8/sfmon/compare/v4.2.2...v4.3.0) (2026-12-19)
+
+
+### Features
+
+* show every sfmon metric on the Grafana dashboards ([#104](https://github.com/mcarvin8/sfmon/issues/104)) ([6412758](https://github.com/mcarvin8/sfmon/commit/64127585b8a00c01349a0218e3682d67b2354e71))
+
+
+### Bug Fixes
+
+* let the Health Check trend panel draw on ranges shorter than a few days ([#101](https://github.com/mcarvin8/sfmon/issues/101)) ([2903ba4](https://github.com/mcarvin8/sfmon/commit/2903ba44fdcc7c5abaa2931e742704cab26529e0))
+* stop dropping scheduled runs that wait for a free worker ([#105](https://github.com/mcarvin8/sfmon/issues/105)) ([a924095](https://github.com/mcarvin8/sfmon/commit/a9240955aa029b2de57c59d7eb8e517d972db594))
+
 ## [4.2.2](https://github.com/mcarvin8/sfmon/compare/v4.2.1...v4.2.2) (2026-12-18)
 
 
