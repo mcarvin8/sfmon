@@ -132,17 +132,19 @@
     <code>config.json</code>. See <a href="../configure/#custom">custom metrics</a>.</p>
 
   <h2 id="dashboards">Grafana dashboards</h2>
-  <p>Import the JSON files in <a href="https://github.com/mcarvin8/sfmon/tree/main/grafana"><code>grafana/</code></a> and point
-    them at your Prometheus data source. They use the v4 metric names.</p>
+  <p>Every <a href="https://github.com/mcarvin8/sfmon/releases">release</a> attaches the dashboards that match it, as three
+    JSON files and a zip; the <a href="https://github.com/mcarvin8/sfmon/releases/latest">latest release</a> has the current ones. Import them and point them at your
+    Prometheus data source. They use the v4 metric names, and every metric on this page appears on one of them: a test fails
+    the build if a new metric has no panel.</p>
   <div class="scroll"><table>
     <thead><tr><th>Dashboard</th><th>Rows</th></tr></thead>
     <tbody>
       <tr><td><a href="https://github.com/mcarvin8/sfmon/blob/main/grafana/salesforce-monitoring.json">Salesforce Production Monitoring</a></td>
-        <td>Apex Flex Queue, Incidents, API Usage, Licenses Usage, Bulk API Usage, Performance, Errors</td></tr>
+        <td>Apex Flex Queue, Incidents &amp; Maintenance, API Usage, Licenses Usage, Bulk API Usage (1.0 and 2.0), Performance, Errors, SFMon Job Health</td></tr>
       <tr><td><a href="https://github.com/mcarvin8/sfmon/blob/main/grafana/salesforce-audit.json">Salesforce Auditing</a></td>
-        <td>Large Query Monitoring, Audit Trail Records, Org-Wide Sharing Settings Changes, Profiles, User Login, Deployments</td></tr>
+        <td>Large Query Monitoring, Audit Trail Records, Org-Wide Sharing Settings Changes, Profiles, User Login, Deployments, Report Exports</td></tr>
       <tr><td><a href="https://github.com/mcarvin8/sfmon/blob/main/grafana/salesforce-tech-debt-monitoring.json">Salesforce Tech Debt Monitoring</a></td>
-        <td>Health Check, Apex, Users, Profiles &amp; Permission Sets, Queues &amp; Public Groups, Dashboards, Workflow Rules</td></tr>
+        <td>Health Check, Apex, Users, Profiles &amp; Permission Sets, Queues &amp; Public Groups, Dashboards, Workflow Rules, Code Quality (PMD)</td></tr>
     </tbody>
   </table></div>
   <p class="muted">The screenshots below come from a scratch org running the Helios Energy demo app from the

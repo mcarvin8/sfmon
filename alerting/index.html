@@ -50,7 +50,9 @@ sfmon_user_license_usage_percent{license_name="Salesforce"} &gt; 90</code></pre>
     </tbody>
   </table></div>
   <p>A failed query doesn't stop the job or the service: the collector carries on with its other queries, counts the failure and
-    reports <code>sfmon_job_success 0</code>, so a job that quietly returns empty results is still visible.</p>
+    reports <code>sfmon_job_success 0</code>, so a job that quietly returns empty results is still visible. The Production
+    Monitoring dashboard's <a href="../metrics/#dashboards">SFMon Job Health</a> row shows the same metrics: failing jobs,
+    failed queries, and how long since each job last succeeded.</p>
   <pre><code># A job hasn't succeeded in 2 hours (expired credentials, missing permissions, API outages)
 time() - sfmon_job_last_success_timestamp_seconds &gt; 7200
 
