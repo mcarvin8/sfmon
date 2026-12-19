@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.3.1](https://github.com/mcarvin8/sfmon/compare/v4.3.0...v4.3.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* keep the Health Check trend one line when the grade changes ([#106](https://github.com/mcarvin8/sfmon/issues/106)) ([76668f8](https://github.com/mcarvin8/sfmon/commit/76668f8197f2bbc9b88cd42b192d569f2dbdd809))
+
 ## [4.3.0](https://github.com/mcarvin8/sfmon/compare/v4.2.2...v4.3.0) (2026-12-19)
 
 
