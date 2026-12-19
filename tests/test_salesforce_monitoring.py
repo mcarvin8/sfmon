@@ -206,3 +206,20 @@ class TestRunJobIsAtomic:
         assert sm._run_job("prod", MagicMock(), collector, "Test Job", "test_job")
         assert [dict(k)["foo"] for k in seen_mid_run[0]] == ["old"]
         assert [dict(k)["foo"] for k in gauge._values] == ["new"]
+
+
+class TestBuildScheduler:
+    def test_late_runs_still_run_and_backlogs_coalesce(self):
+        from sfmon.salesforce_monitoring import build_scheduler
+
+        scheduler = build_scheduler(1)
+        assert scheduler._job_defaults["misfire_grace_time"] is None
+        assert scheduler._job_defaults["coalesce"] is True
+
+    def test_worker_pool_follows_fleet_size(self, monkeypatch):
+        from sfmon.salesforce_monitoring import build_scheduler
+
+        monkeypatch.delenv("SCHEDULER_MAX_WORKERS", raising=False)
+        assert build_scheduler(3)._executors["default"]._pool._max_workers == 6
+        monkeypatch.setenv("SCHEDULER_MAX_WORKERS", "9")
+        assert build_scheduler(3)._executors["default"]._pool._max_workers == 9

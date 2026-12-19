@@ -495,6 +495,24 @@ def _add_job_with_schedule(scheduler, org_name, job_id, schedule, func, job_name
     )
 
 
+def build_scheduler(org_count):
+    """Build the scheduler, sizing its worker pool to the fleet.
+
+    APScheduler's default misfire grace is one second, and it's checked when a
+    worker picks the run up, not when the trigger fires. Whenever more jobs are
+    due at the same tick than there are workers, the ones left waiting start
+    more than a second late and APScheduler drops them as missed. A job that
+    always shares its tick with busier ones (every */15 job alongside the */5
+    ones, say) would never run after startup. So late runs still run, and runs
+    that pile up behind one another collapse into one.
+    """
+    max_workers = int(os.getenv("SCHEDULER_MAX_WORKERS", min(org_count * 2, 20)))
+    return BlockingScheduler(
+        executors={"default": ThreadPoolExecutor(max_workers)},
+        job_defaults={"misfire_grace_time": None, "coalesce": True},
+    )
+
+
 def schedule_tasks(scheduler):
     """
     Schedule all tasks using APScheduler with cron syntax for precise timing.
@@ -729,10 +747,7 @@ def main():
             "SALESFORCE_AUTH_URL or the SALESFORCE_JWT_* variables (suffixed "
             "with _<ORG> in fleet mode)."
         )
-    # Initialize APScheduler, sizing the worker pool to the fleet so every
-    # org's jobs firing at the same cron tick don't queue up behind each other
-    max_workers = int(os.getenv("SCHEDULER_MAX_WORKERS", min(len(sf_connections) * 2, 20)))
-    scheduler = BlockingScheduler(executors={"default": ThreadPoolExecutor(max_workers)})
+    scheduler = build_scheduler(len(sf_connections))
     # Schedule all tasks
     schedule_tasks(scheduler)
     try:
