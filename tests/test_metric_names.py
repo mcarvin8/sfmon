@@ -19,8 +19,12 @@ GAUGE_MODULES = [
     "sfmon.self_metrics",
 ]
 SNAKE_CASE = re.compile(r"[a-z][a-z0-9_]*")
-SFMON_NAME = re.compile(r"(?<![A-Za-z0-9_])sfmon_(?:[a-z0-9_]|\$\{interval\})+")
-INTERVALS = ("hourly", "daily")
+SFMON_NAME = re.compile(r"(?<![A-Za-z0-9_])sfmon_(?:[a-z0-9_]|\$\{(?:interval|bulk_api)\})+")
+# Values of the Grafana variables that dashboards splice into metric names.
+VARIABLES = {"${interval}": ("hourly", "daily"), "${bulk_api}": ("bulk_api", "bulk_api2")}
+# Defined, but on purpose not on a dashboard: the panels use the _count gauges,
+# and these stay for alert rules and the v3 compat rules.
+NOT_ON_DASHBOARDS = {"sfmon_deployment_status", "sfmon_validation_status"}
 
 
 def _gauges():
@@ -36,13 +40,13 @@ DEFINED = {g.name for g in GAUGES}
 
 
 def _referenced(text):
-    """sfmon_ metric names in text, expanding Grafana's ${interval} variable."""
+    """sfmon_ metric names in text, expanding the Grafana variables in VARIABLES."""
     names = set()
     for match in SFMON_NAME.findall(text):
-        if "${interval}" in match:
-            names |= {match.replace("${interval}", i) for i in INTERVALS}
-        else:
-            names.add(match)
+        expanded = {match}
+        for variable, values in VARIABLES.items():
+            expanded = {n.replace(variable, v) for n in expanded for v in values}
+        names |= expanded
     return names
 
 
@@ -82,6 +86,17 @@ def test_dashboard_queries_use_defined_metrics(dashboard):
     referenced = set().union(*(_referenced(q) for q in queries))
     assert referenced, "dashboard has no sfmon_ queries"
     assert referenced <= DEFINED, sorted(referenced - DEFINED)
+
+
+def test_every_metric_is_on_a_dashboard():
+    referenced = set()
+    for dashboard in (ROOT / "grafana").glob("*.json"):
+        queries = _dashboard_queries(json.loads(dashboard.read_text(encoding="utf-8")))
+        referenced |= set().union(*(_referenced(q) for q in queries))
+    assert not DEFINED - NOT_ON_DASHBOARDS - referenced, sorted(
+        DEFINED - NOT_ON_DASHBOARDS - referenced
+    )
+    assert not NOT_ON_DASHBOARDS & referenced
 
 
 @pytest.mark.parametrize(

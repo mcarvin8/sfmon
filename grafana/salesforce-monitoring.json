@@ -549,9 +549,120 @@
           ],
           "transparent": true,
           "type": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Salesforce maintenance that is scheduled or in progress on your org's instance, from Trust.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "color-text"
+                },
+                "filterable": true,
+                "inspect": true
+              },
+              "mappings": [],
+              "noValue": "No planned or ongoing maintenance",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Maintenance ID"
+                },
+                "properties": [
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "targetBlank": true,
+                        "title": "${__value.text}",
+                        "url": "https://status.salesforce.com/maintenances/${__value.text}"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 24,
+            "x": 0,
+            "y": 22
+          },
+          "id": 143,
+          "options": {
+            "cellHeight": "sm",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "fields": ""
+            },
+            "showHeader": true
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "max by(org, environment, maintenance_id, status, planned_start_time, planned_end_time) (sfmon_trust_maintenance)",
+              "format": "table",
+              "instant": true,
+              "range": false,
+              "legendFormat": "",
+              "refId": "A"
+            }
+          ],
+          "title": "Planned and Ongoing Maintenance",
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "org": "Org",
+                  "environment": "Instance",
+                  "maintenance_id": "Maintenance ID",
+                  "status": "Status",
+                  "planned_start_time": "Planned Start",
+                  "planned_end_time": "Planned End",
+                  "Value": "Active"
+                }
+              }
+            }
+          ],
+          "type": "table"
         }
       ],
-      "title": "Incidents",
+      "title": "Incidents & Maintenance",
       "type": "row"
     },
     {
@@ -1851,7 +1962,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "topk(5, sum by(entity_type) (sfmon_bulk_api_${interval}_entity_operations))",
+              "expr": "topk(5, sum by(entity_type) (sfmon_${bulk_api}_${interval}_entity_operations))",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
@@ -1862,7 +1973,7 @@
               "useBackend": false
             }
           ],
-          "title": "Top Bulk API Usage ($interval) by Entity Type",
+          "title": "Top ${bulk_api:text} Usage ($interval) by Entity Type",
           "transformations": [
             {
               "id": "organize",
@@ -2004,7 +2115,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "topk(5, sfmon_bulk_api_${interval}_batches)",
+              "expr": "topk(5, sfmon_${bulk_api}_${interval}_batches)",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -2015,7 +2126,7 @@
               "useBackend": false
             }
           ],
-          "title": "Bulk API usage (${interval}) detail",
+          "title": "${bulk_api:text} usage (${interval}) detail",
           "transformations": [
             {
               "id": "organize",
@@ -2190,7 +2301,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "topk(5, sfmon_bulk_api_${interval}_entity_operations)",
+              "expr": "topk(5, sfmon_${bulk_api}_${interval}_entity_operations)",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -2201,7 +2312,7 @@
               "useBackend": false
             }
           ],
-          "title": "Bulk API usage (${interval}) detail by Entity Type",
+          "title": "${bulk_api:text} usage (${interval}) detail by Entity Type",
           "transformations": [
             {
               "id": "organize",
@@ -7660,6 +7771,495 @@
       ],
       "title": "Errors",
       "type": "row"
+    },
+    {
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 9
+      },
+      "id": 144,
+      "panels": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Jobs whose last run raised an exception or had a failed Salesforce query.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [],
+              "noValue": "0",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 4,
+            "x": 0,
+            "y": 10
+          },
+          "id": 145,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "count(sfmon_job_success == 0) or vector(0)",
+              "format": "table",
+              "instant": true,
+              "range": false,
+              "legendFormat": "",
+              "refId": "A"
+            }
+          ],
+          "title": "Failing Jobs",
+          "type": "stat"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Salesforce queries that failed during each job's last run, summed across jobs.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [],
+              "noValue": "0",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 4,
+            "x": 4,
+            "y": 10
+          },
+          "id": 146,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "sum(sfmon_job_query_errors) or vector(0)",
+              "format": "table",
+              "instant": true,
+              "range": false,
+              "legendFormat": "",
+              "refId": "A"
+            }
+          ],
+          "title": "Failed Queries",
+          "type": "stat"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Time since the job that has gone longest without a successful run last succeeded.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [],
+              "noValue": "No data",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "unit": "s"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 4,
+            "x": 8,
+            "y": 10
+          },
+          "id": 147,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "max(time() - sfmon_job_last_success_timestamp_seconds)",
+              "format": "table",
+              "instant": true,
+              "range": false,
+              "legendFormat": "",
+              "refId": "A"
+            }
+          ],
+          "title": "Longest Since a Successful Run",
+          "type": "stat"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "How long the 10 slowest jobs' runs took.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 0,
+                "lineWidth": 2,
+                "showPoints": "never",
+                "spanNulls": false
+              },
+              "noValue": "No data",
+              "unit": "s"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 6,
+            "w": 12,
+            "x": 12,
+            "y": 10
+          },
+          "id": 148,
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "showLegend": true,
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "topk(10, max by(org, job) (sfmon_job_duration_seconds))",
+              "format": "time_series",
+              "instant": false,
+              "range": true,
+              "legendFormat": "{{job}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Job Duration (10 Slowest)",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Every scheduled job with its last result. Sort by Since Last Success to find jobs that stopped working.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "custom": {
+                "align": "auto",
+                "cellOptions": {
+                  "type": "color-text"
+                },
+                "filterable": true,
+                "inspect": true
+              },
+              "mappings": [],
+              "noValue": "No job metrics yet",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Last Run"
+                },
+                "properties": [
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "0": {
+                            "color": "red",
+                            "index": 0,
+                            "text": "Failed"
+                          },
+                          "1": {
+                            "color": "green",
+                            "index": 1,
+                            "text": "OK"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Duration"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "s"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Since Last Run"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "s"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Since Last Success"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "s"
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "h": 12,
+            "w": 24,
+            "x": 0,
+            "y": 16
+          },
+          "id": 149,
+          "options": {
+            "cellHeight": "sm",
+            "footer": {
+              "show": false,
+              "reducer": [
+                "sum"
+              ],
+              "fields": ""
+            },
+            "showHeader": true
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "max by(org, job) (sfmon_job_success)",
+              "format": "table",
+              "instant": true,
+              "range": false,
+              "legendFormat": "",
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "max by(org, job) (sfmon_job_query_errors)",
+              "format": "table",
+              "instant": true,
+              "range": false,
+              "legendFormat": "",
+              "refId": "B"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "max by(org, job) (sfmon_job_duration_seconds)",
+              "format": "table",
+              "instant": true,
+              "range": false,
+              "legendFormat": "",
+              "refId": "C"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "max by(org, job) (time() - sfmon_job_last_run_timestamp_seconds)",
+              "format": "table",
+              "instant": true,
+              "range": false,
+              "legendFormat": "",
+              "refId": "D"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "max by(org, job) (time() - sfmon_job_last_success_timestamp_seconds)",
+              "format": "table",
+              "instant": true,
+              "range": false,
+              "legendFormat": "",
+              "refId": "E"
+            }
+          ],
+          "title": "Jobs",
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "org": "Org",
+                  "job": "Job",
+                  "Value #A": "Last Run",
+                  "Value #B": "Failed Queries",
+                  "Value #C": "Duration",
+                  "Value #D": "Since Last Run",
+                  "Value #E": "Since Last Success"
+                }
+              }
+            }
+          ],
+          "type": "table"
+        }
+      ],
+      "title": "SFMon Job Health",
+      "type": "row"
     }
   ],
   "preload": false,
@@ -7974,6 +8574,29 @@
           }
         ],
         "query": "LightningSalesConsole, LightningService, PSA_Project_Manager, LightningSales, Collections_Management, CAM_Lightning, Customer_Excellence, PSA_Consultant, Ava2_GoLive_Lightning, Loyalty_Lightning, all, Service, Composer, ProdlyMoover_Lightning, Avalara_Sales_Q2C, Billing_Management, ZoomClean, BETA_Avalara_Service_Support_Console, PSE_Operations, Community, Chatter, QuotetoCash_Q2C, LicenseManagementApp, Distribution_Engine, PSA_PMO, Avalara_Sales_Admin_Q2C, iSell_for_Salesforce, LinkedIn_Admin_Portal, Edit_Quotas, Partner_Order, CventLightningApp, NEO_Collections_Management, Excise_Tax_Division, Compliance, FFCentral, CSM_Lightning, QuotetoCash, OnlineSales, ZoomInfo, CameleonCPQ, SalesforceBillingConfiguration, Setup, ConnectorForce_Management, DocuSignForSalesforceCore, DocuSign_for_Salesforce_CPQ, Marketing_Operations, Activity_Management, Skilljar, Continuous, FieldPro",
+        "type": "custom"
+      },
+      {
+        "current": {
+          "text": "Bulk API 1.0",
+          "value": "bulk_api"
+        },
+        "description": "Bulk API 1.0 or Bulk API 2.0 metrics",
+        "label": "Bulk API",
+        "name": "bulk_api",
+        "options": [
+          {
+            "selected": true,
+            "text": "Bulk API 1.0",
+            "value": "bulk_api"
+          },
+          {
+            "selected": false,
+            "text": "Bulk API 2.0",
+            "value": "bulk_api2"
+          }
+        ],
+        "query": "Bulk API 1.0 : bulk_api,Bulk API 2.0 : bulk_api2",
         "type": "custom"
       }
     ]
