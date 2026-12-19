@@ -232,7 +232,7 @@
             "y": 3
           },
           "id": 147,
-          "interval": "1d",
+          "interval": "1h",
           "options": {
             "legend": {
               "calcs": [],
