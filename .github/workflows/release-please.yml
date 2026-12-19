@@ -16,6 +16,9 @@ name: Release Please
 #    (action.yml at repo root) tracks the latest release the same way
 #    actions/checkout@v4 or docker/build-push-action@v6 do, instead of requiring
 #    consumers to pin exact patch tags or float on the unstable @main branch.
+# 7. publish-dashboards runs only when a release is created and attaches the Grafana
+#    dashboards (each JSON file, plus a zip of all three) to the GitHub release, so
+#    users can import the dashboards that match the exporter version they run.
 #
 # Commit message format (Conventional Commits):
 # - feat: New feature (minor version bump)
@@ -143,6 +146,26 @@ jobs:
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
+
+  publish-dashboards:
+    runs-on: ubuntu-latest
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository at release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+
+      - name: Attach the Grafana dashboards to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          zip -j "sfmon-grafana-dashboards-${TAG}.zip" grafana/*.json
+          gh release upload "$TAG" grafana/*.json "sfmon-grafana-dashboards-${TAG}.zip" --clobber
 
   publish-major-tag:
     runs-on: ubuntu-latest
