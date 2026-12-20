@@ -1,0 +1,8 @@
+sfmon.env
+grafana/dashboards/
+shots/
+*.log
+apex/*/.sf/
+apex/*/.sfdx/
+security/
+enqueue.apex
