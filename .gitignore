@@ -25,3 +25,6 @@ pmd-bin-*/*
 .coverage
 coverage.xml
 .pytest_cache/
+
+# Claude Code personal settings
+.claude/settings.local.json
