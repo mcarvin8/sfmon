@@ -2,7 +2,10 @@ sfmon.env
 grafana/dashboards/
 shots/
 *.log
-apex/*/.sf/
-apex/*/.sfdx/
+**/.sf/
+**/.sfdx/
 security/
 enqueue.apex
+jwt/
+pids.txt
+seed/reports/

@@ -1,0 +1,7 @@
+# Overlay for a JWT bearer flow soak: mounts the private key that
+# sfmon.env's SALESFORCE_JWT_KEY_FILE points at. jwt/ is gitignored.
+#   docker compose -f docker-compose.yml -f docker-compose.jwt.yml up -d
+services:
+  sfmon:
+    volumes:
+      - ./jwt/keys/server.key:/run/secrets/sfmon.key:ro
