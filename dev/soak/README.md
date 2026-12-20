@@ -21,6 +21,11 @@ on PyPI.
 | `load.ps1` | Hourly batches, deployments and validations |
 | `harden.ps1` | Fixes Security Health Check settings in steps, so the score trend moves |
 | `screenshot.py` | Headless Edge or Chrome screenshot of a dashboard or one panel |
+| `docker-compose.reports.yml` | Overlay that mounts the PMD and minimal-permission-set reports |
+| `apex/sched`, `seed/` | Data and metadata for the tech-debt panels; `seed/make_reports.py` writes the report files |
+| `docker-compose.jwt.yml` | Overlay that mounts `jwt/keys/server.key` for a JWT bearer flow soak |
+| `reauth.ps1` | Ends sfmon's Salesforce session on a schedule and checks it re-authenticates |
+| `check_panels.py` | Runs every dashboard panel's queries; lists empty panels and broken lines |
 
 ## Before you start
 
@@ -81,6 +86,36 @@ cd ../demo;                     sf project deploy start --source-dir force-app -
 Optional: add a second user with `sf org create user` so the login and
 dormant-user panels have more than one row.
 
+Seed the tech-debt panels, which are empty in a new org:
+
+```powershell
+cd <sfmon>/dev/soak
+sf apex run --file seed/groups.apex --target-org helios-soak            # empty queues and group
+cd apex/sched; sf project deploy start --source-dir force-app --target-org helios-soak; cd ../..
+sf apex run --file seed/schedule.apex --target-org helios-soak          # two scheduled jobs
+```
+
+`seed/meta` holds a report, a dashboard and an inactive workflow rule. Its
+dashboard's `runningUser` is a placeholder: create a user (Salesforce licenses
+run out after two users, so use `profileName=Standard Platform User`), put
+its username in place of `RUNNING_USER`, deploy `seed/meta`, then set the user
+`IsActive=false` so the dashboard counts as running under an inactive user.
+For the permission set license panel, insert a `PermissionSetLicenseAssign`
+or two for the admin.
+
+The two file-fed jobs read report files, not the org:
+
+```powershell
+python seed/make_reports.py <helios>/force-app apex jwt/force-app
+docker compose -f docker-compose.yml -f docker-compose.reports.yml up -d
+```
+
+`pmd-report.xml` from `make_reports.py` is a sample in PMD's format, not a
+real scan. Use `pmd check ... -f xml` when Java is installed.
+
+The dormant-user panels stay empty: they only count users created more than
+`DORMANT_USER_DAYS` ago.
+
 ## 2. Start the stack
 
 ```powershell
@@ -94,7 +129,7 @@ Prometheus at <http://localhost:9090>. sfmon pulls `mcarvin8/sfmon:latest`. To
 test something else, set `SFMON_IMAGE`:
 
 ```powershell
-$env:SFMON_IMAGE = 'mcarvin8/sfmon:4.3.1'   # or a local build tag
+$env:SFMON_IMAGE = 'mcarvin8/sfmon:v4.3.1'  # release tags have a v; or a local build tag
 docker compose up -d
 ```
 
@@ -119,6 +154,58 @@ soak org:
 ```powershell
 ./harden.ps1 -Org helios-soak -IntervalMinutes 30
 ```
+
+## 3a. JWT soak: login and re-authentication
+
+To soak the JWT bearer flow instead of an auth URL, give sfmon its own user
+and an External Client App. Keep everything under `jwt/` (gitignored):
+
+1. Key and certificate. Under Git Bash, set `MSYS_NO_PATHCONV=1` or `-subj`
+   becomes a Windows path:
+   `openssl req -x509 -newkey rsa:2048 -nodes -days 30 -keyout jwt/keys/server.key -out jwt/keys/server.crt -subj "/CN=sfmon-soak"`
+2. A `jwt/` SFDX project with ExternalClientApplication,
+   ExtlClntAppOauthSettings (`Api, RefreshToken`), ExtlClntAppGlobalOauthSettings
+   (the certificate inline), ExtlClntAppOauthConfigurablePolicies
+   (`AdminApprovedPreAuthorized`) and an empty permission set. Scratch orgs
+   refuse ConnectedApp metadata.
+3. `sf org create user --target-org helios-soak "username=sfmon-jwt-N@example.com" "profileName=System Administrator"`,
+   deploy, then retrieve `ExtlClntAppGlobalOauthSettings` to read the
+   generated `consumerKey`.
+4. Pre-authorize: insert `SetupEntityAccess` (ParentId = permission set Id,
+   SetupEntityId = the tooling `ExternalClientApplication` Id) and assign the
+   permission set to the user.
+5. `sfmon.env` gets `SALESFORCE_JWT_CLIENT_ID`, `SALESFORCE_JWT_USERNAME`,
+   `SALESFORCE_JWT_LOGIN_URL` (the org's instance URL) and
+   `SALESFORCE_JWT_KEY_FILE=/run/secrets/sfmon.key`, and no
+   `SALESFORCE_AUTH_URL`. Start with the overlay that mounts the key:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.jwt.yml up -d
+```
+
+API sessions slide with activity, and sfmon polls every minute, so its
+session never expires by itself. `reauth.ps1` ends it on purpose every two
+hours or so (deletes the user's `AuthSession` rows), then checks that sfmon
+logged `Re-authenticated to org`, opened a new session, and that every job is
+succeeding again. Each cycle writes PASS or FAIL to `reauth.log`:
+
+```powershell
+Start-Process powershell -WindowStyle Hidden -ArgumentList '-File', "$PWD/reauth.ps1", '-Org', 'helios-soak', '-User', 'sfmon-jwt-N@example.com', '-Hours', '24'
+```
+
+Use `Start-Process`, not `Start-Job`, when the shell that starts it won't stay
+open: a job dies with its shell.
+
+## 3b. Check the dashboards
+
+```powershell
+python check_panels.py --from 24h               # every panel, default variable values
+python check_panels.py --from 24h --all-options # every option of each custom variable
+```
+
+It runs each panel's queries against Prometheus and lists panels with no data
+in the window, and time series panels whose lines break (a series that stops
+and comes back), then each job's current `sfmon_job_success`.
 
 ## 4. Screenshots
 

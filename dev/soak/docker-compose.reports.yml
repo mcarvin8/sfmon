@@ -1,0 +1,11 @@
+# Overlay that feeds the two file-based jobs (monitor_minimal_perm_sets,
+# monitor_pmd_code_smells). Make the files with seed/make_reports.py.
+#   docker compose -f docker-compose.yml -f docker-compose.reports.yml up -d
+services:
+  sfmon:
+    environment:
+      PMD_RULESET_PATH: /config/ruleset.xml
+    volumes:
+      - ./seed/reports/minimal-perm-sets.json:/app/sfmon/tech_debt/minimal-perm-sets.json:ro
+      - ./seed/reports/pmd-report.xml:/app/sfmon/tech_debt/pmd-report.xml:ro
+      - ./seed/reports/ruleset.xml:/config/ruleset.xml:ro
