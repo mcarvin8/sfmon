@@ -116,7 +116,7 @@ def test_docs_have_promql_examples():
 
 
 # Metrics added after v4.0 have no v3 name, so no compat rule records them.
-NO_V3_NAME = {"sfmon_deployment_count", "sfmon_validation_count"}
+NO_V3_NAME = {"sfmon_deployment_count", "sfmon_validation_count", "sfmon_org_connected"}
 
 
 def test_compat_rules_record_from_defined_metrics():

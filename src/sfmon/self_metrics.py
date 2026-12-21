@@ -42,6 +42,11 @@ job_query_errors_gauge = OrgAwareGauge(
     ["job"],
 )
 
+org_connected_gauge = OrgAwareGauge(
+    "sfmon_org_connected",
+    "1 if sfmon is logged in to the org, 0 if its login failed and sfmon is retrying",
+)
+
 # Holds a one-item list counting query errors for the job running in this
 # context; None outside a job run (e.g. tests calling collectors directly).
 _query_errors = ContextVar("query_errors", default=None)

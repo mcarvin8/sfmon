@@ -27,6 +27,12 @@ Every job run also records metrics about the run, labelled with `job` (the job i
 | `sfmon_job_duration_seconds` | How long the last run took |
 | `sfmon_job_query_errors` | Salesforce queries that failed during the last run |
 
+One more is labelled with `org` only:
+
+| Metric | Meaning |
+|--------|---------|
+| `sfmon_org_connected` | `1` if SFMon is logged in to the org, `0` if its login failed. An org that fails to log in at startup is retried every `ORG_RETRY_MINUTES` (default 5); its jobs start once a login works. |
+
 A failed query doesn't stop the job or the service: the collector carries on with the rest of its queries and the next run is scheduled as normal. The failure is counted in `sfmon_job_query_errors` and the run reports `sfmon_job_success 0`, so a job that quietly returns empty results is still visible.
 
 ```promql
@@ -36,7 +42,10 @@ time() - sfmon_job_last_success_timestamp_seconds > 7200
 # A job is running but has never succeeded since SFMon started
 sfmon_job_success == 0 unless sfmon_job_last_success_timestamp_seconds
 
-# SFMon stopped reporting entirely (pod down, scrape broken, org failed to connect at startup)
+# An org failed to log in and is still waiting for a working login
+sfmon_org_connected == 0
+
+# SFMon stopped reporting entirely (pod down, scrape broken)
 absent(sfmon_job_success{job="monitor_salesforce_limits"})
 ```
 
