@@ -25,6 +25,7 @@ on PyPI.
 | `apex/sched`, `seed/` | Data and metadata for the tech-debt panels; `seed/make_reports.py` writes the report files |
 | `docker-compose.jwt.yml` | Overlay that mounts `jwt/keys/server.key` for a JWT bearer flow soak |
 | `reauth.ps1` | Ends sfmon's Salesforce session on a schedule and checks it re-authenticates |
+| `keepawake.ps1` | Holds off idle sleep until a given time, for runs on a laptop |
 | `check_panels.py` | Runs every dashboard panel's queries; lists empty panels and broken lines |
 
 ## Before you start
@@ -139,8 +140,11 @@ run `expand_dashboards.py` again and `docker compose restart grafana`.
 ## 3. Put load on the org
 
 ```powershell
-Start-Job { & "$using:PWD/load.ps1" -Org helios-soak -Hours 24 }
+Start-Process powershell -WindowStyle Hidden -ArgumentList '-File', "$PWD/load.ps1", '-Org', 'helios-soak', '-Hours', '24'
 ```
+
+`Start-Process` rather than `Start-Job`: a job dies with the shell that
+started it.
 
 Each hour it queues batch jobs (30 of them every 6th hour, which fills the
 flex queue), deploys `apex/good` one to three times, deploys `apex/bad` some
@@ -153,6 +157,14 @@ soak org:
 
 ```powershell
 ./harden.ps1 -Org helios-soak -IntervalMinutes 30
+```
+
+To start it later without waiting, delay it in its own process, and don't
+redirect its output to `harden.log`: the script writes that file itself, and
+the redirect holds it open so every log line fails.
+
+```powershell
+Start-Process powershell -WindowStyle Hidden -ArgumentList '-Command', "Start-Sleep 7200; & '$PWD/harden.ps1' -Org helios-soak -IntervalMinutes 30"
 ```
 
 ## 3a. JWT soak: login and re-authentication
@@ -187,7 +199,9 @@ API sessions slide with activity, and sfmon polls every minute, so its
 session never expires by itself. `reauth.ps1` ends it on purpose every two
 hours or so (deletes the user's `AuthSession` rows), then checks that sfmon
 logged `Re-authenticated to org`, opened a new session, and that every job is
-succeeding again. Each cycle writes PASS or FAIL to `reauth.log`:
+succeeding again. Each cycle writes PASS or FAIL to `reauth.log`, or SKIP
+when there was no session to end because sfmon's had already expired on its
+own (after the machine slept, for example):
 
 ```powershell
 Start-Process powershell -WindowStyle Hidden -ArgumentList '-File', "$PWD/reauth.ps1", '-Org', 'helios-soak', '-User', 'sfmon-jwt-N@example.com', '-Hours', '24'
@@ -235,7 +249,15 @@ sf org delete scratch --target-org helios-soak --no-prompt
 
 ## Things that will catch you out
 
-- **Sleep.** If the machine sleeps, jobs stop and the graphs have a gap.
+- **Sleep.** If the machine sleeps, everything stops (Docker too) and the
+  graphs have a gap. "Never sleep" in Power settings covers AC power only: a
+  laptop unplugged mid-run goes into Modern Standby on battery. Keep it
+  plugged in, and run `keepawake.ps1` to hold off idle sleep until the run
+  ends (`-Until 2026-12-21T09:55:00`; write the time with a `T`, because
+  `Start-Process` splits arguments at spaces). Closing the lid still sleeps.
+  After a sleep, sfmon's session has usually expired; it logs in again on its
+  own, and `reauth.log` notes it as a natural expiry. Check results over the
+  part of the run after the gap, e.g. `check_panels.py --from 12h`.
 - **Unchanged deploys.** A scratch org tracks source, so deploying the same
   files again does nothing. `load.ps1` adds a `// run N` comment each time.
 - **Queued batches.** Salesforce won't redeploy a class that has batch jobs
