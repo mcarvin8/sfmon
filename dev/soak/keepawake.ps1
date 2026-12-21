@@ -20,8 +20,11 @@
 #>
 param(
     [Parameter(Mandatory)] [datetime] $Until,
-    [string] $Log = (Join-Path $PSScriptRoot 'keepawake.log')
+    [string] $Log
 )
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty inside param() defaults,
+# so the default log path is set here instead.
+if (-not $Log) { $Log = Join-Path $PSScriptRoot 'keepawake.log' }
 
 Add-Type -Namespace Win32 -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint esFlags);'
 $ES_CONTINUOUS = [uint32]'0x80000000'
