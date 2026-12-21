@@ -52,8 +52,10 @@ sf org auth show-sfdx-auth-url --target-org sfmon-prod --no-prompt</code></pre>
   -keyout server.key -out server.crt -subj "/CN=sfmon"</code></pre>
   <ol class="steps" start="2">
     <li>In Setup, create an <strong>External Client App</strong>. New orgs can no longer create Connected Apps, but an existing
-      Connected App works too. Enable OAuth with the <code>api</code> scope, turn on <strong>JWT Bearer Flow</strong> and upload
-      <code>server.crt</code>.</li>
+      Connected App works too. Enable OAuth with two scopes, <code>api</code> and
+      <code>refresh_token, offline_access</code>, then turn on <strong>JWT Bearer Flow</strong> and upload
+      <code>server.crt</code>. The JWT flow never uses a refresh token, but Salesforce refuses the token request
+      without that scope.</li>
     <li>Set <strong>Permitted Users</strong> to <em>Admin approved users are pre-authorized</em>, and give the monitoring user
       access with a permission set or profile assigned to the app.</li>
     <li>Pass the app's consumer key, the username and the key to SFMon:</li>
