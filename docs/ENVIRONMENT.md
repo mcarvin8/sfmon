@@ -33,7 +33,7 @@ With either flow, SFMon logs in again when a session expires. With AWS Secrets M
      -keyout server.key -out server.crt -subj "/CN=sfmon"
    ```
 
-2. In Setup, create an **External Client App** (new orgs can no longer create Connected Apps; an existing Connected App works too). Enable OAuth with the `api` scope, turn on **JWT Bearer Flow** and upload `server.crt`.
+2. In Setup, create an **External Client App** (new orgs can no longer create Connected Apps; an existing Connected App works too). Enable OAuth with two scopes: **Manage user data via APIs (`api`)** and **Perform requests at any time (`refresh_token`, `offline_access`)**. Then turn on **JWT Bearer Flow** and upload `server.crt`. The JWT bearer flow never uses a refresh token, but Salesforce refuses the token request without that scope.
 3. Under the app's OAuth policies, set **Permitted Users** to *Admin approved users are pre-authorized*, then give the monitoring user access through a permission set or profile assigned to the app. If you skip this, the token request fails with `user is not admin approved to access this app`.
 4. Copy the app's **consumer key** into `SALESFORCE_JWT_CLIENT_ID`. Store `server.key` as a secret and pass it in as `SALESFORCE_JWT_KEY` or `SALESFORCE_JWT_KEY_FILE`.
 
@@ -47,7 +47,7 @@ docker run -d --name sfmon -p 9001:9001 \
   mcarvin8/sfmon:latest
 ```
 
-Common errors are logged with Salesforce's response: `audience is invalid` means `SALESFORCE_JWT_LOGIN_URL` or `SALESFORCE_JWT_AUDIENCE` points at the wrong environment (production vs. sandbox), and `invalid_client_id` means the consumer key is wrong or the app hasn't finished propagating (this can take a few minutes after you create it).
+Common errors are logged with Salesforce's response: `audience is invalid` means `SALESFORCE_JWT_LOGIN_URL` or `SALESFORCE_JWT_AUDIENCE` points at the wrong environment (production vs. sandbox), `invalid_client_id` means the consumer key is wrong or the app hasn't finished propagating (this can take a few minutes after you create it), and `refresh_token scope is required and the connected app should be installed and preauthorized` means the app is missing the `refresh_token, offline_access` scope or the user isn't pre-authorized for it.
 
 ## Optional — runtime
 
