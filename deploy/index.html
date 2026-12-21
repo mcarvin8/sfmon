@@ -84,7 +84,28 @@ sf org auth show-sfdx-auth-url --target-org sfmon-prod --no-prompt</code></pre>
   <p class="callout">SFMon logs Salesforce's error when a login fails. <code>user is not admin approved to access this app</code>
     means step 3 is missing. <code>audience is invalid</code> means the login URL points at the wrong environment (production
     vs. sandbox). <code>invalid_client_id</code> means the consumer key is wrong, or the app is still propagating, which can
-    take a few minutes after you create it.</p>
+    take a few minutes after you create it. <code>refresh_token scope is required and the connected app should be installed
+    and preauthorized</code> means the app is missing the <code>refresh_token, offline_access</code> scope, or the user isn't
+    pre-authorized.</p>
+
+  <h3 id="permissions">Permissions for the monitoring user</h3>
+  <p>SFMon only reads, so it can run as a read-only API user. This setup was tested with the JWT flow:</p>
+  <ul>
+    <li>License <strong>Salesforce Integration</strong>, profile <strong>Minimum Access - API Only Integrations</strong>, and the
+      <strong>Salesforce API Integration</strong> permission set license.</li>
+    <li>A permission set with <code>ApiEnabled</code>, <code>ViewSetup</code>, <code>ViewRoles</code>, <code>ViewAllData</code>,
+      <code>ViewAllUsers</code>, <code>ViewEventLogFiles</code> and <code>ViewHealthCheck</code>. Salesforce adds the permissions
+      <code>ViewAllData</code> depends on.</li>
+  </ul>
+  <p>Two default jobs need permissions that allow changes to the org:</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Job</th><th>Needs</th></tr></thead>
+    <tbody>
+      <tr><td><code>geolocation</code></td><td><code>ManageUsers</code>, which brings a dozen user-admin permissions with it</td></tr>
+      <tr><td><code>get_deployment_status</code></td><td><code>ModifyMetadata</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>Grant them, or <a href="../configure/#schedules">set those jobs to <code>"disabled"</code></a> and keep the user read-only.</p>
 
   <h2 id="docker">Docker</h2>
   <pre><code>docker run -d --name sfmon -p 9001:9001 \
