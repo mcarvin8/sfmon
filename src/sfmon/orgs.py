@@ -21,6 +21,7 @@ as the secret name. See docs/ENVIRONMENT.md.
 import os
 import re
 import threading
+import time
 
 from . import self_metrics
 from .connection_sf import get_salesforce_connection_jwt, get_salesforce_connection_url
@@ -198,6 +199,7 @@ def build_connections():
                 e,
             )
         _set_connected(org_name, org_name in connections)
+        _record_login(org_name, org_name in connections)
     with _connections_lock:
         _connections.clear()
         _connections.update(connections)
@@ -206,6 +208,16 @@ def build_connections():
 
 def _set_connected(org_name, connected):
     self_metrics.org_connected_gauge.labels(org=org_name).set(1 if connected else 0)
+
+
+def _record_login(org_name, ok, reauth=False):
+    """Count one login attempt for org_name in the sfmon_org_* gauges."""
+    if ok:
+        self_metrics.org_last_login_gauge.labels(org=org_name).set(time.time())
+        if reauth:
+            self_metrics.org_reauthentications_gauge.labels(org=org_name).inc()
+    else:
+        self_metrics.org_login_failures_gauge.labels(org=org_name).inc()
 
 
 def missing_orgs():
@@ -229,10 +241,12 @@ def connect_missing():
         except Exception as e:
             logger.error("Still can't connect to org '%s' via %s: %s", org_name, source, e)
             _set_connected(org_name, False)
+            _record_login(org_name, False)
             continue
         with _connections_lock:
             _connections[org_name] = connection
         _set_connected(org_name, True)
+        _record_login(org_name, True)
         logger.info("Connected to org '%s' (%s) after an earlier failed login", org_name, source)
         connected[org_name] = connection
     return connected
@@ -263,8 +277,13 @@ def reconnect(org_name, stale=None):
         current = get_connection(org_name)
         if stale is not None and current is not None and current is not stale:
             return current
-        connection = connect_org(org_name)
+        try:
+            connection = connect_org(org_name)
+        except Exception:
+            _record_login(org_name, False)
+            raise
         with _connections_lock:
             _connections[org_name] = connection
+        _record_login(org_name, True, reauth=True)
         logger.info("Re-authenticated to org '%s'.", org_name)
         return connection

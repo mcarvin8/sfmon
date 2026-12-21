@@ -47,6 +47,19 @@ org_connected_gauge = OrgAwareGauge(
     "1 if sfmon is logged in to the org, 0 if its login failed and sfmon is retrying",
 )
 
+org_reauthentications_gauge = OrgAwareGauge(
+    "sfmon_org_reauthentications",
+    "Logins sfmon made since it started because the org's session expired",
+)
+org_login_failures_gauge = OrgAwareGauge(
+    "sfmon_org_login_failures",
+    "Failed logins to the org since sfmon started (at startup, on retry or on re-authentication)",
+)
+org_last_login_gauge = OrgAwareGauge(
+    "sfmon_org_last_login_timestamp_seconds",
+    "Unix time of sfmon's last successful login to the org",
+)
+
 # Holds a one-item list counting query errors for the job running in this
 # context; None outside a job run (e.g. tests calling collectors directly).
 _query_errors = ContextVar("query_errors", default=None)
