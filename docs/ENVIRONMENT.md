@@ -170,6 +170,8 @@ Each name in `orgs` resolves to a `SALESFORCE_AUTH_URL_<NAME>` environment varia
 
 Omitting `orgs` (or leaving it empty) keeps today's single-org behavior unchanged, driven by `SALESFORCE_AUTH_URL` and `ORG_NAME`.
 
+The shipped Grafana dashboards have an **Org** dropdown, filled from the `org` label. Pick one org, several, or All (the default). Panels that break values down (licenses, limits, Apex jobs, tables) show a series or column per org. Totals and averages, such as login counts and deployment times, are combined across the selected orgs. The Apex execution-time panels and the Trust incident panels always combine the selected orgs; pick one org to see them for that org alone. The dropdown also works for several single-org containers that each set `ORG_NAME` and share one Prometheus.
+
 ## Optional — compliance
 
 | Variable | Description |

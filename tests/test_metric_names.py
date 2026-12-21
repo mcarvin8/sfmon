@@ -88,6 +88,36 @@ def test_dashboard_queries_use_defined_metrics(dashboard):
     assert referenced <= DEFINED, sorted(referenced - DEFINED)
 
 
+def _panel_exprs(node):
+    if isinstance(node, dict):
+        if isinstance(node.get("expr"), str):
+            yield node["expr"]
+        for value in node.values():
+            yield from _panel_exprs(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _panel_exprs(value)
+
+
+@pytest.mark.parametrize(
+    "dashboard", sorted((ROOT / "grafana").glob("*.json")), ids=lambda p: p.name
+)
+def test_dashboard_queries_filter_by_org_variable(dashboard):
+    """Every metric selector honours the org dropdown, so fleet-mode users can
+    pick one org or several."""
+    d = json.loads(dashboard.read_text(encoding="utf-8"))
+    org_vars = [v for v in d["templating"]["list"] if v["name"] == "org"]
+    assert org_vars and org_vars[0]["includeAll"] and org_vars[0]["allValue"] == ".*"
+    selector = re.compile(SFMON_NAME.pattern + r"(\{[^}]*\})?")
+    unscoped = [
+        m.group(0)
+        for expr in _panel_exprs(d["panels"])
+        for m in selector.finditer(expr)
+        if 'org=~"$org"' not in (m.group(1) or "")
+    ]
+    assert not unscoped, unscoped
+
+
 def test_every_metric_is_on_a_dashboard():
     referenced = set()
     for dashboard in (ROOT / "grafana").glob("*.json"):

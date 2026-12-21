@@ -136,9 +136,9 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_security_health_check_score",
+              "expr": "sfmon_security_health_check_score{org=~\"$org\"}",
               "instant": true,
-              "legendFormat": "{{grade}}",
+              "legendFormat": "{{org}} - {{grade}}",
               "range": false,
               "refId": "A"
             }
@@ -254,10 +254,10 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "max without(grade) (sfmon_security_health_check_score)",
+              "expr": "max without(grade) (sfmon_security_health_check_score{org=~\"$org\"})",
               "hide": false,
               "instant": false,
-              "legendFormat": "Health Check Score",
+              "legendFormat": "{{org}} - Health Check Score",
               "range": true,
               "refId": "A"
             }
@@ -430,7 +430,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_security_health_check_risks",
+              "expr": "sfmon_security_health_check_risks{org=~\"$org\"}",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -640,7 +640,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_deprecated_api_apex_classes\r\n",
+              "expr": "sfmon_deprecated_api_apex_classes{org=~\"$org\"}\r\n",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -657,7 +657,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_deprecated_api_apex_triggers",
+              "expr": "sfmon_deprecated_api_apex_triggers{org=~\"$org\"}",
               "format": "table",
               "hide": false,
               "instant": true,
@@ -707,7 +707,7 @@
                   "instance": true,
                   "job": true,
                   "namespace": true,
-                  "org": true,
+                  "org": false,
                   "payment_gateway_token": true,
                   "pod": true,
                   "service": true,
@@ -766,7 +766,8 @@
                   "section": "Section",
                   "severity": "Severity",
                   "user": "User",
-                  "user_name": "User"
+                  "user_name": "User",
+                  "org": "Org"
                 }
               }
             }
@@ -853,7 +854,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_apex_character_limit_usage_percent",
+              "expr": "sfmon_apex_character_limit_usage_percent{org=~\"$org\"}",
               "instant": true,
               "legendFormat": "__auto",
               "range": false,
@@ -966,7 +967,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_apex_class_characters",
+              "expr": "sfmon_apex_class_characters{org=~\"$org\"}",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -983,7 +984,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_apex_trigger_characters",
+              "expr": "sfmon_apex_trigger_characters{org=~\"$org\"}",
               "format": "table",
               "hide": false,
               "instant": true,
@@ -1177,7 +1178,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_scheduled_apex_jobs",
+              "expr": "sfmon_scheduled_apex_jobs{org=~\"$org\"}",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -1364,7 +1365,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_dormant_users",
+              "expr": "sfmon_dormant_users{org=~\"$org\"}",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -1521,7 +1522,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_dormant_portal_users{last_login_date=~\"$last_login_date\"}",
+              "expr": "sfmon_dormant_portal_users{org=~\"$org\", last_login_date=~\"$last_login_date\"}",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -1704,7 +1705,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_unassigned_permission_sets\r\n",
+              "expr": "sfmon_unassigned_permission_sets{org=~\"$org\"}\r\n",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -1721,7 +1722,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_limited_user_permission_sets",
+              "expr": "sfmon_limited_user_permission_sets{org=~\"$org\"}",
               "format": "table",
               "hide": false,
               "instant": true,
@@ -1770,7 +1771,7 @@
                   "instance": true,
                   "job": true,
                   "namespace": true,
-                  "org": true,
+                  "org": false,
                   "payment_gateway_token": true,
                   "pod": true,
                   "service": true,
@@ -1816,7 +1817,8 @@
                   "section": "Section",
                   "severity": "Severity",
                   "user": "User",
-                  "user_name": "User"
+                  "user_name": "User",
+                  "org": "Org"
                 }
               }
             }
@@ -1942,7 +1944,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_profiles_with_few_users\r\n",
+              "expr": "sfmon_profiles_with_few_users{org=~\"$org\"}\r\n",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -1959,7 +1961,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_profiles_with_no_active_users",
+              "expr": "sfmon_profiles_with_no_active_users{org=~\"$org\"}",
               "format": "table",
               "hide": false,
               "instant": true,
@@ -2008,7 +2010,7 @@
                   "instance": true,
                   "job": true,
                   "namespace": true,
-                  "org": true,
+                  "org": false,
                   "payment_gateway_token": true,
                   "pod": true,
                   "service": true,
@@ -2064,7 +2066,8 @@
                   "section": "Section",
                   "severity": "Severity",
                   "user": "User",
-                  "user_name": "User"
+                  "user_name": "User",
+                  "org": "Org"
                 }
               }
             }
@@ -2130,7 +2133,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "max(sfmon_minimal_permission_sets_percent)",
+              "expr": "max(sfmon_minimal_permission_sets_percent{org=~\"$org\"})",
               "format": "table",
               "instant": true,
               "range": false,
@@ -2199,7 +2202,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "max by(org, permission_set_name, permission_count, file_path) (sfmon_minimal_permission_sets)",
+              "expr": "max by(org, permission_set_name, permission_count, file_path) (sfmon_minimal_permission_sets{org=~\"$org\"})",
               "format": "table",
               "instant": true,
               "range": false,
@@ -2322,7 +2325,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_queues_per_object",
+              "expr": "sfmon_queues_per_object{org=~\"$org\"}",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -2444,7 +2447,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_queues_with_no_members",
+              "expr": "sfmon_queues_with_no_members{org=~\"$org\"}",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -2570,7 +2573,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_queues_with_zero_open_cases",
+              "expr": "sfmon_queues_with_zero_open_cases{org=~\"$org\"}",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -2696,7 +2699,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_public_groups_with_no_members",
+              "expr": "sfmon_public_groups_with_no_members{org=~\"$org\"}",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -2838,7 +2841,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_dashboards_with_inactive_running_users",
+              "expr": "sfmon_dashboards_with_inactive_running_users{org=~\"$org\"}",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -2984,7 +2987,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_workflow_rules\r\n",
+              "expr": "sfmon_workflow_rules{org=~\"$org\"}\r\n",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -3101,7 +3104,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sort_desc(sum by(rule_name) (sfmon_pmd_code_smells))",
+              "expr": "sort_desc(sum by(org, rule_name) (sfmon_pmd_code_smells{org=~\"$org\"}))",
               "format": "table",
               "instant": true,
               "range": false,
@@ -3188,7 +3191,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "max by(org, apex_name, rule_name, start_lines) (sfmon_pmd_apex_violations)",
+              "expr": "max by(org, apex_name, rule_name, start_lines) (sfmon_pmd_apex_violations{org=~\"$org\"})",
               "format": "table",
               "instant": true,
               "range": false,
@@ -3243,6 +3246,38 @@
         "refresh": 1,
         "regex": "",
         "type": "datasource"
+      },
+      {
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(sfmon_job_success, org)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Org",
+        "multi": true,
+        "name": "org",
+        "options": [],
+        "query": {
+          "qryType": 1,
+          "query": "label_values(sfmon_job_success, org)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
       },
       {
         "current": {
