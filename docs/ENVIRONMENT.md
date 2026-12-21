@@ -49,6 +49,22 @@ docker run -d --name sfmon -p 9001:9001 \
 
 Common errors are logged with Salesforce's response: `audience is invalid` means `SALESFORCE_JWT_LOGIN_URL` or `SALESFORCE_JWT_AUDIENCE` points at the wrong environment (production vs. sandbox), `invalid_client_id` means the consumer key is wrong or the app hasn't finished propagating (this can take a few minutes after you create it), and `refresh_token scope is required and the connected app should be installed and preauthorized` means the app is missing the `refresh_token, offline_access` scope or the user isn't pre-authorized for it.
 
+#### Permissions for the monitoring user
+
+SFMon only reads, so it can run as a read-only API user. A tested setup:
+
+- License **Salesforce Integration**, profile **Minimum Access - API Only Integrations**, and the **Salesforce API Integration** permission set license.
+- A permission set with these system permissions (API names, as in permission set metadata): `ApiEnabled`, `ViewSetup`, `ViewRoles`, `ViewAllData`, `ViewAllUsers`, `ViewEventLogFiles` and `ViewHealthCheck`. Salesforce makes `ViewAllData` depend on `ViewDataLeakageEvents`, `ViewPlatformEvents`, `ViewPublicDashboards` and `ViewPublicReports`, and `ViewSetup` on `ViewRoles`, so those come along.
+
+Two default jobs need more than that, and both permissions allow changes to the org:
+
+| Job | Fails with | Needs |
+| --- | --- | --- |
+| `geolocation` | `Didn't understand relationship 'LoginGeo'` | `ManageUsers`, which brings a dozen user-admin permissions with it |
+| `get_deployment_status` | `sObject type 'DeployRequest' is not supported` | `ModifyMetadata` (Modify Metadata Through Metadata API Functions) |
+
+Either grant them, or set those jobs to `"disabled"` under `schedules` (see [CONFIGURATION.md](CONFIGURATION.md)) and keep the user read-only. In a test against a Developer Edition org with those two disabled, the other 39 jobs in the soak test configuration all ran as this user.
+
 ## Optional — runtime
 
 | Variable | Default | Description |
