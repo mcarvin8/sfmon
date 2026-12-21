@@ -479,3 +479,87 @@ class TestRetryMissingOrgs:
 
         assert fleet.missing_orgs() == ["late"]
         assert self._connected("late") == 0
+
+
+class TestLoginMetrics:
+    @pytest.fixture
+    def legacy(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("CONFIG_FILE_PATH", str(tmp_path / "missing.json"))
+        monkeypatch.setenv("ORG_NAME", "prod")
+        monkeypatch.setenv("SALESFORCE_AUTH_URL", "force://id:secret:token@my.salesforce.com")
+        from sfmon import config, orgs, self_metrics
+
+        config.load_config(force_reload=True)
+        gauges = (
+            self_metrics.org_connected_gauge,
+            self_metrics.org_reauthentications_gauge,
+            self_metrics.org_login_failures_gauge,
+            self_metrics.org_last_login_gauge,
+        )
+        for g in gauges:
+            g.clear_all()
+        yield orgs
+        for g in gauges:
+            g.clear_all()
+
+    @staticmethod
+    def _value(name, org="prod"):
+        from sfmon import self_metrics
+
+        return getattr(self_metrics, name)._values.get((("org", org),))
+
+    def test_startup_login_sets_last_login_not_reauth(self, legacy):
+        with patch("sfmon.orgs.get_salesforce_connection_url", return_value=object()):
+            legacy.build_connections()
+
+        assert self._value("org_last_login_gauge") > 0
+        assert self._value("org_reauthentications_gauge") is None
+        assert self._value("org_login_failures_gauge") is None
+
+    def test_startup_failure_counts_a_failed_login(self, legacy):
+        with patch("sfmon.orgs.get_salesforce_connection_url", side_effect=ValueError("bad")):
+            legacy.build_connections()
+
+        assert self._value("org_login_failures_gauge") == 1
+        assert self._value("org_last_login_gauge") is None
+
+    def test_reconnect_counts_reauthentications(self, legacy):
+        with patch("sfmon.orgs.get_salesforce_connection_url", return_value=object()):
+            legacy.build_connections()
+            first = self._value("org_last_login_gauge")
+            legacy.reconnect("prod")
+            legacy.reconnect("prod")
+
+        assert self._value("org_reauthentications_gauge") == 2
+        assert self._value("org_last_login_gauge") >= first
+
+    def test_failed_reconnect_counts_a_failure_and_still_raises(self, legacy):
+        with patch("sfmon.orgs.get_salesforce_connection_url", return_value=object()):
+            legacy.build_connections()
+        with (
+            patch("sfmon.orgs.get_salesforce_connection_url", side_effect=ValueError("revoked")),
+            pytest.raises(ValueError),
+        ):
+            legacy.reconnect("prod")
+
+        assert self._value("org_login_failures_gauge") == 1
+        assert self._value("org_reauthentications_gauge") is None
+
+    def test_reconnect_that_reuses_a_fresh_session_is_not_counted(self, legacy):
+        with patch("sfmon.orgs.get_salesforce_connection_url", return_value=object()):
+            legacy.build_connections()
+        stale = object()
+        legacy.reconnect("prod", stale=stale)
+
+        assert self._value("org_reauthentications_gauge") is None
+
+    def test_retry_records_failure_then_login(self, legacy):
+        with patch("sfmon.orgs.get_salesforce_connection_url", side_effect=ValueError("bad")):
+            legacy.build_connections()
+            legacy.connect_missing()
+        with patch("sfmon.orgs.get_salesforce_connection_url", return_value=object()):
+            legacy.connect_missing()
+
+        assert self._value("org_login_failures_gauge") == 2
+        assert self._value("org_last_login_gauge") > 0
+        assert self._value("org_reauthentications_gauge") is None

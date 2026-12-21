@@ -27,11 +27,16 @@ Every job run also records metrics about the run, labelled with `job` (the job i
 | `sfmon_job_duration_seconds` | How long the last run took |
 | `sfmon_job_query_errors` | Salesforce queries that failed during the last run |
 
-One more is labelled with `org` only:
+These are labelled with `org` only:
 
 | Metric | Meaning |
 |--------|---------|
 | `sfmon_org_connected` | `1` if SFMon is logged in to the org, `0` if its login failed. An org that fails to log in at startup is retried every `ORG_RETRY_MINUTES` (default 5); its jobs start once a login works. |
+| `sfmon_org_reauthentications` | Logins since SFMon started because the org's session expired or was revoked |
+| `sfmon_org_login_failures` | Failed logins since SFMon started: at startup, on retry or on re-authentication |
+| `sfmon_org_last_login_timestamp_seconds` | Unix time of the last successful login |
+
+SFMon logs in at startup and again only when a session stops working, so a re-authentication now and then is normal. A failed login is not: with the JWT bearer flow it usually means the certificate expired or was replaced, the user was deactivated or lost access to the app, or the consumer key changed.
 
 A failed query doesn't stop the job or the service: the collector carries on with the rest of its queries and the next run is scheduled as normal. The failure is counted in `sfmon_job_query_errors` and the run reports `sfmon_job_success 0`, so a job that quietly returns empty results is still visible.
 
@@ -44,6 +49,12 @@ sfmon_job_success == 0 unless sfmon_job_last_success_timestamp_seconds
 
 # An org failed to log in and is still waiting for a working login
 sfmon_org_connected == 0
+
+# A login failed in the last 15 minutes (startup, retry or re-authentication)
+increase(sfmon_org_login_failures[15m]) > 0
+
+# Sessions are being ended much more often than usual
+increase(sfmon_org_reauthentications[1h]) > 3
 
 # SFMon stopped reporting entirely (pod down, scrape broken)
 absent(sfmon_job_success{job="monitor_salesforce_limits"})
