@@ -272,3 +272,40 @@ class TestQueryResult:
 
         mock_sf.toolingexecute.side_effect = RuntimeError("boom")
         assert query_result(mock_sf, "SELECT Id FROM ApexClass", tooling=True) is None
+
+
+class TestCallApi:
+    def test_returns_result_on_success(self, mock_sf):
+        from sfmon.query import call_api
+
+        mock_sf.limits.return_value = {"DailyApiRequests": {"Max": 1, "Remaining": 1}}
+        assert call_api(mock_sf, lambda conn: conn.limits(), "Limits request") == {
+            "DailyApiRequests": {"Max": 1, "Remaining": 1}
+        }
+
+    def test_expired_session_reconnects_and_retries_on_new_connection(self, mock_sf):
+        from sfmon.query import call_api
+
+        recovered_sf = MagicMock()
+        recovered_sf.limits.return_value = {"ok": True}
+        mock_sf.limits.side_effect = SalesforceExpiredSession(
+            "https://example.com", 401, "Expired", "EXPIRED"
+        )
+
+        with (
+            patch("sfmon.query.get_current_org", return_value="prod"),
+            patch("sfmon.orgs.reconnect", return_value=recovered_sf) as mock_reconnect,
+        ):
+            result = call_api(mock_sf, lambda conn: conn.limits(), "Limits request")
+
+        assert result == {"ok": True}
+        mock_reconnect.assert_called_once_with("prod", stale=mock_sf)
+
+    def test_failure_returns_none_and_counts_error(self, mock_sf):
+        from sfmon import self_metrics
+        from sfmon.query import call_api
+
+        mock_sf.limits.side_effect = RuntimeError("API down")
+        self_metrics.start_job_run()
+        assert call_api(mock_sf, lambda conn: conn.limits(), "Limits request") is None
+        assert self_metrics.query_error_count() == 1

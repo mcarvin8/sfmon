@@ -40,6 +40,38 @@ class TestMonitorSalesforceLimits:
         with patch("sfmon.core.overall_sf_org.api_usage_percentage_gauge", mock_gauge):
             monitor_salesforce_limits(mock_sf)  # Should not raise
 
+    def test_expired_session_reauths_and_sets_gauges_in_same_run(self, mock_sf):
+        from simple_salesforce.exceptions import SalesforceExpiredSession
+
+        from sfmon.core.overall_sf_org import monitor_salesforce_limits
+
+        mock_sf.limits.side_effect = SalesforceExpiredSession(
+            "https://example.com", 401, "Expired", "EXPIRED"
+        )
+        recovered_sf = MagicMock()
+        recovered_sf.limits.return_value = {"DailyApiRequests": {"Max": 1000, "Remaining": 750}}
+        mock_gauge = MagicMock()
+        with (
+            patch("sfmon.query.get_current_org", return_value="prod"),
+            patch("sfmon.orgs.reconnect", return_value=recovered_sf) as mock_reconnect,
+            patch("sfmon.core.overall_sf_org.api_usage_percentage_gauge", mock_gauge),
+        ):
+            monitor_salesforce_limits(mock_sf)
+        mock_reconnect.assert_called_once_with("prod", stale=mock_sf)
+        mock_gauge.labels.return_value.set.assert_called_once_with(25.0)
+
+    def test_failed_request_keeps_previous_series_and_counts_error(self, mock_sf):
+        from sfmon import self_metrics
+        from sfmon.core.overall_sf_org import monitor_salesforce_limits
+
+        mock_sf.limits.side_effect = RuntimeError("API down")
+        mock_gauge = MagicMock()
+        self_metrics.start_job_run()
+        with patch("sfmon.core.overall_sf_org.api_usage_percentage_gauge", mock_gauge):
+            monitor_salesforce_limits(mock_sf)
+        mock_gauge.clear.assert_not_called()
+        assert self_metrics.query_error_count() == 1
+
     def test_usage_percentage_calculation(self, mock_sf):
         from sfmon.core.overall_sf_org import monitor_salesforce_limits
 

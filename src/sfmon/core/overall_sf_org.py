@@ -34,7 +34,7 @@ import requests
 
 from ..constants import REQUESTS_TIMEOUT_SECONDS
 from ..logger import logger
-from ..query import query_records_all
+from ..query import call_api, query_records_all
 from ..slack_notify import sync_alerts
 from .gauges import (
     api_usage_percentage_gauge,
@@ -69,7 +69,10 @@ def monitor_salesforce_limits(sf):
     """
     try:
         logger.info("Getting Salesforce API limits...")
-        limits = dict(sf.limits())
+        limits = call_api(sf, lambda conn: conn.limits(), "Limits request")
+        if limits is None:
+            return
+        limits = dict(limits)
         api_usage_percentage_gauge.clear()
         breached_limits = {}
         for limit_name, limit_data in limits.items():
