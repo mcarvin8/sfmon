@@ -292,6 +292,9 @@ def concurrent_apex_errors(sf):
         apex_execution_logs = parse_logs(sf, APEX_EXECUTION_EVENT_QUERY)
 
         df = pd.DataFrame(apex_execution_logs)
+        if df.empty:
+            logger.info("No ApexExecution event log found.")
+            return
 
         df["RUN_TIME"] = pd.to_numeric(df["RUN_TIME"], errors="coerce")
         df["IS_LONG_RUNNING_REQUEST"] = pd.to_numeric(
@@ -364,6 +367,9 @@ def async_apex_execution_summary(sf):
         apex_execution_logs = parse_logs(sf, APEX_EXECUTION_EVENT_QUERY)
 
         df = pd.DataFrame(apex_execution_logs)
+        if df.empty:
+            logger.info("No ApexExecution event log found.")
+            return
 
         valid_quiddities = ["F", "S", "Q", "BA", "C", "K", "QTXF", "B"]
         df = df[df["QUIDDITY"].isin(valid_quiddities)]
