@@ -22,6 +22,7 @@ import os
 import re
 import threading
 
+from . import self_metrics
 from .connection_sf import get_salesforce_connection_jwt, get_salesforce_connection_url
 from .logger import logger
 
@@ -191,15 +192,50 @@ def build_connections():
             logger.info("Connected to org '%s' (%s)", org_name, source)
         except Exception as e:
             logger.error(
-                "Failed to connect to org '%s' via %s: %s. Skipping this org.",
+                "Failed to connect to org '%s' via %s: %s. Skipping this org for now.",
                 org_name,
                 source,
                 e,
             )
+        _set_connected(org_name, org_name in connections)
     with _connections_lock:
         _connections.clear()
         _connections.update(connections)
     return connections
+
+
+def _set_connected(org_name, connected):
+    self_metrics.org_connected_gauge.labels(org=org_name).set(1 if connected else 0)
+
+
+def missing_orgs():
+    """Configured orgs that have no connection, because their login failed."""
+    with _connections_lock:
+        return [o for o in get_org_names() if o not in _connections]
+
+
+def connect_missing():
+    """Try again to log in to every configured org that has no connection.
+
+    Returns a dict of org_name -> connection for the orgs that connected
+    this time; those are also added to the registry. An org that still
+    fails is logged and left for the next try.
+    """
+    connected = {}
+    for org_name in missing_orgs():
+        source = credential_source(org_name)
+        try:
+            connection = connect_org(org_name)
+        except Exception as e:
+            logger.error("Still can't connect to org '%s' via %s: %s", org_name, source, e)
+            _set_connected(org_name, False)
+            continue
+        with _connections_lock:
+            _connections[org_name] = connection
+        _set_connected(org_name, True)
+        logger.info("Connected to org '%s' (%s) after an earlier failed login", org_name, source)
+        connected[org_name] = connection
+    return connected
 
 
 def get_connection(org_name):

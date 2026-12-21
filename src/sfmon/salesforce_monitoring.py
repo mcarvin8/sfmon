@@ -83,6 +83,7 @@ import sys
 from apscheduler.executors.pool import ThreadPoolExecutor
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
+from apscheduler.triggers.interval import IntervalTrigger
 from prometheus_client import generate_latest
 from simple_salesforce.exceptions import SalesforceExpiredSession
 
@@ -583,37 +584,87 @@ def schedule_tasks(scheduler):
     Custom metrics (config.json "custom_metrics"; see docs/CUSTOM_METRICS.md):
         - custom_<name> — each entry runs on its own schedule
     """
-    # Job lists live at module level (ALWAYS_ON_JOBS / SCHEDULED_JOBS) so
-    # run_once() (the --once CLI path) can share them without duplication.
     for org_name, sf in sf_connections.items():
-        for job_id, default_schedule, func, job_name in ALWAYS_ON_JOBS:
-            schedule = get_always_on_config(job_id, default_schedule, org_name=org_name)
-            if schedule:
-                _run_job(org_name, sf, func, job_name, job_id)
-                _add_job_with_schedule(scheduler, org_name, job_id, schedule, func, job_name)
-
-    logger.info("Executing enabled tasks at startup (respecting config)...")
-    for org_name, sf in sf_connections.items():
-        for job_id, default_schedule, func, job_name in SCHEDULED_JOBS:
-            schedule = get_schedule_config(job_id, default_schedule, org_name=org_name)
-            if schedule:
-                _run_job(
-                    org_name, sf, func, job_name, job_id
-                )  # initial run only for jobs enabled by config
-                _add_job_with_schedule(scheduler, org_name, job_id, schedule, func, job_name)
-        for metric in custom_metrics.load_custom_metrics():
-            schedule = metric.schedule_for(org_name)
-            if schedule:
-                _run_job(org_name, sf, metric.collect, metric.job_name, metric.job_id)
-                _add_job_with_schedule(
-                    scheduler,
-                    org_name,
-                    metric.job_id,
-                    schedule,
-                    metric.collect,
-                    metric.job_name,
-                )
+        _start_org(scheduler, org_name, sf)
     logger.info("Initial execution completed, all jobs scheduled with APScheduler")
+    if orgs.missing_orgs():
+        _schedule_org_retry(scheduler)
+
+
+def _start_org(scheduler, org_name, sf):
+    """Run org_name's enabled jobs once, then schedule them.
+
+    Job lists live at module level (ALWAYS_ON_JOBS / SCHEDULED_JOBS) so
+    run_once() (the --once CLI path) can share them without duplication.
+    """
+    for job_id, default_schedule, func, job_name in ALWAYS_ON_JOBS:
+        schedule = get_always_on_config(job_id, default_schedule, org_name=org_name)
+        if schedule:
+            _run_job(org_name, sf, func, job_name, job_id)
+            _add_job_with_schedule(scheduler, org_name, job_id, schedule, func, job_name)
+
+    logger.info("Executing enabled tasks at startup for org '%s' (respecting config)...", org_name)
+    for job_id, default_schedule, func, job_name in SCHEDULED_JOBS:
+        schedule = get_schedule_config(job_id, default_schedule, org_name=org_name)
+        if schedule:
+            _run_job(org_name, sf, func, job_name, job_id)  # initial run only for enabled jobs
+            _add_job_with_schedule(scheduler, org_name, job_id, schedule, func, job_name)
+    for metric in custom_metrics.load_custom_metrics():
+        schedule = metric.schedule_for(org_name)
+        if schedule:
+            _run_job(org_name, sf, metric.collect, metric.job_name, metric.job_id)
+            _add_job_with_schedule(
+                scheduler,
+                org_name,
+                metric.job_id,
+                schedule,
+                metric.collect,
+                metric.job_name,
+            )
+
+
+ORG_RETRY_JOB_ID = "connect_missing_orgs"
+
+
+def org_retry_minutes():
+    """Minutes between login attempts for orgs that couldn't connect (ORG_RETRY_MINUTES)."""
+    try:
+        minutes = int(os.getenv("ORG_RETRY_MINUTES", "5"))
+    except ValueError:
+        logger.warning("ORG_RETRY_MINUTES must be a whole number of minutes; using 5")
+        return 5
+    return max(minutes, 1)
+
+
+def _schedule_org_retry(scheduler):
+    """Retry the login of every org that failed to connect, until all have."""
+    minutes = org_retry_minutes()
+    logger.warning(
+        "Not connected to org(s) %s; retrying every %d minute(s)",
+        ", ".join(f"'{o}'" for o in orgs.missing_orgs()),
+        minutes,
+    )
+    scheduler.add_job(
+        func=lambda: _connect_missing_orgs(scheduler),
+        trigger=IntervalTrigger(minutes=minutes),
+        id=ORG_RETRY_JOB_ID,
+        name="Connect orgs that failed to log in",
+    )
+
+
+def _connect_missing_orgs(scheduler):
+    """Log in to orgs that have no connection yet, and start the jobs of each that does.
+
+    Without this, an org whose login failed at startup (a JWT app still
+    propagating, a Salesforce outage, a secret not yet rotated in) got no
+    jobs until sfmon restarted.
+    """
+    for org_name, sf in orgs.connect_missing().items():
+        sf_connections[org_name] = sf
+        _start_org(scheduler, org_name, sf)
+    if not orgs.missing_orgs():
+        scheduler.remove_job(ORG_RETRY_JOB_ID)
+        logger.info("All configured orgs are connected; stopped retrying logins")
 
 
 def run_once(job_filter=None):
@@ -747,7 +798,7 @@ def main():
             "SALESFORCE_AUTH_URL or the SALESFORCE_JWT_* variables (suffixed "
             "with _<ORG> in fleet mode)."
         )
-    scheduler = build_scheduler(len(sf_connections))
+    scheduler = build_scheduler(len(orgs.get_org_names()))
     # Schedule all tasks
     schedule_tasks(scheduler)
     try:

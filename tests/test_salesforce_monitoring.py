@@ -223,3 +223,75 @@ class TestBuildScheduler:
         assert build_scheduler(3)._executors["default"]._pool._max_workers == 6
         monkeypatch.setenv("SCHEDULER_MAX_WORKERS", "9")
         assert build_scheduler(3)._executors["default"]._pool._max_workers == 9
+
+
+class TestOrgLoginRetry:
+    @pytest.fixture
+    def scheduler(self):
+        scheduler = MagicMock()
+        scheduler.add_job = MagicMock()
+        scheduler.remove_job = MagicMock()
+        return scheduler
+
+    def test_retry_scheduled_only_when_an_org_is_missing(self, scheduler, monkeypatch):
+        monkeypatch.setattr(sm, "sf_connections", {})
+        with patch("sfmon.orgs.missing_orgs", return_value=[]):
+            sm.schedule_tasks(scheduler)
+        assert not any(
+            c.kwargs.get("id") == sm.ORG_RETRY_JOB_ID for c in scheduler.add_job.call_args_list
+        )
+
+        with patch("sfmon.orgs.missing_orgs", return_value=["late"]):
+            sm.schedule_tasks(scheduler)
+        retry = [
+            c for c in scheduler.add_job.call_args_list if c.kwargs.get("id") == sm.ORG_RETRY_JOB_ID
+        ]
+        assert len(retry) == 1
+        assert retry[0].kwargs["trigger"].interval.total_seconds() == 300
+
+    def test_org_that_connects_later_gets_its_jobs_and_retry_stops(self, scheduler, monkeypatch):
+        late_conn = MagicMock()
+        monkeypatch.setattr(sm, "sf_connections", {})
+        with (
+            patch("sfmon.orgs.connect_missing", return_value={"late": late_conn}),
+            patch("sfmon.orgs.missing_orgs", return_value=[]),
+            patch.object(sm, "_start_org") as mock_start,
+        ):
+            sm._connect_missing_orgs(scheduler)
+
+        mock_start.assert_called_once_with(scheduler, "late", late_conn)
+        assert sm.sf_connections == {"late": late_conn}
+        scheduler.remove_job.assert_called_once_with(sm.ORG_RETRY_JOB_ID)
+
+    def test_retry_keeps_running_while_an_org_still_fails(self, scheduler, monkeypatch):
+        monkeypatch.setattr(sm, "sf_connections", {})
+        with (
+            patch("sfmon.orgs.connect_missing", return_value={}),
+            patch("sfmon.orgs.missing_orgs", return_value=["late"]),
+            patch.object(sm, "_start_org") as mock_start,
+        ):
+            sm._connect_missing_orgs(scheduler)
+
+        mock_start.assert_not_called()
+        scheduler.remove_job.assert_not_called()
+
+    def test_start_org_runs_and_schedules_the_orgs_jobs(self, scheduler):
+        sf = MagicMock()
+        with (
+            patch.object(sm, "_run_job") as mock_run,
+            patch("sfmon.custom_metrics.load_custom_metrics", return_value=[]),
+        ):
+            sm._start_org(scheduler, "late", sf)
+
+        assert mock_run.call_count >= len(sm.ALWAYS_ON_JOBS)
+        assert all(c.args[0] == "late" and c.args[1] is sf for c in mock_run.call_args_list)
+        ids = [c.kwargs["id"] for c in scheduler.add_job.call_args_list]
+        assert "monitor_salesforce_limits::late" in ids
+
+    @pytest.mark.parametrize(("value", "expected"), [(None, 5), ("2", 2), ("0", 1), ("x", 5)])
+    def test_retry_interval_from_env(self, monkeypatch, value, expected):
+        if value is None:
+            monkeypatch.delenv("ORG_RETRY_MINUTES", raising=False)
+        else:
+            monkeypatch.setenv("ORG_RETRY_MINUTES", value)
+        assert sm.org_retry_minutes() == expected

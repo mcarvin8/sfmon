@@ -407,3 +407,75 @@ class TestJwtBearerFlow:
         with patch("sfmon.orgs.get_salesforce_connection_jwt", return_value=new_conn) as mock_jwt:
             assert legacy.reconnect("prod", stale=old_conn) is new_conn
         mock_jwt.assert_called_once()
+
+
+class TestRetryMissingOrgs:
+    @pytest.fixture
+    def fleet(self, tmp_path, monkeypatch):
+        cfg_file = tmp_path / "config.json"
+        cfg_file.write_text(json.dumps({"orgs": ["prod", "late"]}))
+        monkeypatch.setenv("CONFIG_FILE_PATH", str(cfg_file))
+        monkeypatch.setenv(
+            "SALESFORCE_AUTH_URL_PROD", "force://id:secret:token@prod.my.salesforce.com"
+        )
+        monkeypatch.setenv(
+            "SALESFORCE_AUTH_URL_LATE", "force://id:secret:token@late.my.salesforce.com"
+        )
+        from sfmon import config, orgs, self_metrics
+
+        config.load_config(force_reload=True)
+        self_metrics.org_connected_gauge.clear_all()
+        yield orgs
+        self_metrics.org_connected_gauge.clear_all()
+
+    @staticmethod
+    def _connected(org):
+        from sfmon import self_metrics
+
+        return self_metrics.org_connected_gauge._values.get((("org", org),))
+
+    def _start_with_late_failing(self, orgs):
+        prod_conn = object()
+
+        def fake_connect(url):
+            if "late" in url:
+                raise ValueError("invalid_client_id")
+            return prod_conn
+
+        with patch("sfmon.orgs.get_salesforce_connection_url", side_effect=fake_connect):
+            orgs.build_connections()
+        return prod_conn
+
+    def test_failed_org_is_missing_and_marked_not_connected(self, fleet):
+        self._start_with_late_failing(fleet)
+
+        assert fleet.missing_orgs() == ["late"]
+        assert self._connected("prod") == 1
+        assert self._connected("late") == 0
+
+    def test_connect_missing_registers_org_once_login_works(self, fleet):
+        prod_conn = self._start_with_late_failing(fleet)
+        late_conn = object()
+
+        with patch(
+            "sfmon.orgs.get_salesforce_connection_url", return_value=late_conn
+        ) as mock_connect:
+            connected = fleet.connect_missing()
+
+        assert connected == {"late": late_conn}
+        mock_connect.assert_called_once_with(url="force://id:secret:token@late.my.salesforce.com")
+        assert fleet.get_connection("late") is late_conn
+        assert fleet.get_connection("prod") is prod_conn
+        assert fleet.missing_orgs() == []
+        assert self._connected("late") == 1
+
+    def test_connect_missing_keeps_retrying_an_org_that_still_fails(self, fleet):
+        self._start_with_late_failing(fleet)
+
+        with patch(
+            "sfmon.orgs.get_salesforce_connection_url", side_effect=ValueError("still broken")
+        ):
+            assert fleet.connect_missing() == {}
+
+        assert fleet.missing_orgs() == ["late"]
+        assert self._connected("late") == 0
