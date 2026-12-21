@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.4.0](https://github.com/mcarvin8/sfmon/compare/v4.3.1...v4.4.0) (2026-12-21)
+
+
+### Features
+
+* export per-org login metrics ([#113](https://github.com/mcarvin8/sfmon/issues/113)) ([87fce4e](https://github.com/mcarvin8/sfmon/commit/87fce4e31e22614f9747bc41a5b2acae365f8013))
+
+
+### Bug Fixes
+
+* keep the Job Duration (10 Slowest) lines unbroken ([#110](https://github.com/mcarvin8/sfmon/issues/110)) ([d179771](https://github.com/mcarvin8/sfmon/commit/d1797711255a908732b92b795bbcbb077c583548))
+* re-authenticate when the limits request hits an expired session ([#115](https://github.com/mcarvin8/sfmon/issues/115)) ([cadc63c](https://github.com/mcarvin8/sfmon/commit/cadc63cafef9f0d35768cde02e2bf3a1a028a50c))
+* retry orgs that fail to log in at startup ([#112](https://github.com/mcarvin8/sfmon/issues/112)) ([b11acac](https://github.com/mcarvin8/sfmon/commit/b11acac956ef808c8995c0dbd0eec9e92a3e1e12))
+
 ## [4.3.1](https://github.com/mcarvin8/sfmon/compare/v4.3.0...v4.3.1) (2026-12-19)
 
 
