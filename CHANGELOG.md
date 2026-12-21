@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.5.0](https://github.com/mcarvin8/sfmon/compare/v4.4.1...v4.5.0) (2026-12-21)
+
+
+### Features
+
+* add an org variable to the Grafana dashboards ([#122](https://github.com/mcarvin8/sfmon/issues/122)) ([42b4ab2](https://github.com/mcarvin8/sfmon/commit/42b4ab26fd9c7f864414e426a6afef57a38a7a35))
+
 ## [4.4.1](https://github.com/mcarvin8/sfmon/compare/v4.4.0...v4.4.1) (2026-12-21)
 
 
