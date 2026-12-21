@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.4.1](https://github.com/mcarvin8/sfmon/compare/v4.4.0...v4.4.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* don't log an error when there is no ApexExecution event log ([#117](https://github.com/mcarvin8/sfmon/issues/117)) ([39fe2f8](https://github.com/mcarvin8/sfmon/commit/39fe2f8450931b9547f2e9cce449f6a8320e507a))
+
 ## [4.4.0](https://github.com/mcarvin8/sfmon/compare/v4.3.1...v4.4.0) (2026-12-21)
 
 
