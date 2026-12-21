@@ -3,6 +3,7 @@
 from unittest.mock import MagicMock, patch
 
 import pandas as pd
+import pytest
 
 
 class TestAsyncApexJobStatus:
@@ -344,6 +345,21 @@ class TestConcurrentApexErrors:
 
         with patch("sfmon.ops.apex_jobs.parse_logs", side_effect=RuntimeError("fail")):
             concurrent_apex_errors(mock_sf)  # Should not raise
+
+
+@pytest.mark.parametrize("func_name", ["concurrent_apex_errors", "async_apex_execution_summary"])
+@pytest.mark.parametrize("logs", [None, iter([])], ids=["no_log_file", "log_without_rows"])
+def test_no_apex_execution_log_is_not_an_error(mock_sf, func_name, logs):
+    """An org with no ApexExecution log (none this hour, or no Event Monitoring)
+    has nothing to report; it used to log a KeyError on the missing columns."""
+    from sfmon.ops import apex_jobs
+
+    with (
+        patch("sfmon.ops.apex_jobs.parse_logs", return_value=logs),
+        patch("sfmon.ops.apex_jobs.logger") as mock_logger,
+    ):
+        getattr(apex_jobs, func_name)(mock_sf)
+    mock_logger.error.assert_not_called()
 
 
 class TestExposeConcurrentLongRunningApexErrors:
