@@ -10,6 +10,8 @@ Functions:
     - query_records_all: Executes standard SOQL query with automatic pagination
     - tooling_query_records_all: Executes Tooling API query with pagination
     - get_event_log_file: Downloads an EventLogFile's CSV, re-authenticating on 401
+    - call_api: Runs any other Salesforce API call (e.g. sf.limits()) with the
+      same re-authentication and error handling as queries
 
 Features:
     - Automatic pagination for large result sets
@@ -141,3 +143,14 @@ def query_records_all(sf, soql_query):
 def tooling_query_records_all(sf, soql_query):
     """fetch all records from tooling api query using pagination - simple salesforce"""
     return _records(query_result(sf, soql_query, tooling=True))
+
+
+def call_api(sf, func, label):
+    """Run func(sf), a Salesforce API call that isn't a SOQL query.
+
+    Handled like a query: an expired session re-authenticates the current
+    org and retries once, and every failure is logged and counted with
+    record_query_error(), so the job reports it. Returns func's result, or
+    None if the call failed.
+    """
+    return _run_query(sf, None, lambda conn, _query: func(conn), label)

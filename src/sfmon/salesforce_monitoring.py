@@ -469,7 +469,7 @@ def _call_job(org_name, sf, func, job_name):
             func(sf)
         return True
     except SalesforceExpiredSession as e:
-        # Raised by calls that bypass query.py's retry (e.g. sf.limits()).
+        # Raised by any Salesforce call that bypasses query.py's retry.
         # Refresh the session so the next run of every job for this org works.
         logger.error("Job '%s' failed for org '%s': session expired: %s", job_name, org_name, e)
         try:
