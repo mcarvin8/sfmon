@@ -64,7 +64,9 @@ if (-not $userId) { throw "No user $User in $Org" }
 Write-Log "start: org=$Org user=$User ($userId) every ${IntervalMinutes}m +/-${JitterMinutes}m until $End"
 
 function Invoke-Cycle($cycle) {
-    $sessions = Invoke-Soql "SELECT Id, SessionType, LoginType, CreatedDate, LastModifiedDate FROM AuthSession WHERE UsersId = '$userId'"
+    # @() because PowerShell unrolls a one-record result, and in Windows
+    # PowerShell 5.1 a single object has no .Count.
+    $sessions = @(Invoke-Soql "SELECT Id, SessionType, LoginType, CreatedDate, LastModifiedDate FROM AuthSession WHERE UsersId = '$userId'")
     if (-not $sessions.Count) {
         # Nothing to end: sfmon's session already expired on its own (the
         # machine slept past the session timeout, say) and sfmon hasn't
