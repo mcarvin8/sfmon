@@ -176,12 +176,29 @@ def _connect(token_url, token_payload):
         )
 
     except requests.HTTPError as e:
-        logger.error("Error logging into Salesforce: %s", e)
-        logger.error("OAuth response: %s", response.text)
-        raise
+        # The caller logs this once with the org's name, so the message has to
+        # carry Salesforce's reason ("user is not admin approved ...") rather
+        # than requests' bare "400 Client Error: Bad Request for url ...".
+        raise requests.HTTPError(
+            f"Salesforce refused the login ({response.status_code}): {_oauth_error(response)}",
+            response=response,
+        ) from e
     except KeyError as e:
         logger.error("Missing expected key in OAuth response: %s", e)
         raise
+
+
+def _oauth_error(response):
+    """Salesforce's reason for refusing a token request, e.g.
+    "invalid_app_access: user is not admin approved to access this app"."""
+    try:
+        body = response.json()
+    except ValueError:
+        body = None
+    if isinstance(body, dict) and body.get("error"):
+        description = body.get("error_description")
+        return f"{body['error']}: {description}" if description else str(body["error"])
+    return (response.text or "").strip()[:300] or "no response body"
 
 
 def _get_latest_api_version(instance_url, access_token):
