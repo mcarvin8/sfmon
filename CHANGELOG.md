@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.5.1](https://github.com/mcarvin8/sfmon/compare/v4.5.0...v4.5.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* include Salesforce's reason when a login is refused ([#125](https://github.com/mcarvin8/sfmon/issues/125)) ([916c373](https://github.com/mcarvin8/sfmon/commit/916c3738c7a70fd96297e69a3ce00c2d36a33f01))
+
 ## [4.5.0](https://github.com/mcarvin8/sfmon/compare/v4.4.1...v4.5.0) (2026-12-21)
 
 
