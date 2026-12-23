@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sfmon"
 dynamic = ["version"]
-description = "Monitor a Salesforce org and expose Prometheus metrics from a long-running Python service."
+description = "Monitor your Salesforce orgs and expose Prometheus metrics from a long-running Python service."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE.md"]
