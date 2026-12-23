@@ -27,6 +27,7 @@ on PyPI.
 | `reauth.ps1` | Ends sfmon's Salesforce session on a schedule and checks it re-authenticates |
 | `keepawake.ps1` | Holds off idle sleep until a given time, for runs on a laptop |
 | `check_panels.py` | Runs every dashboard panel's queries; lists empty panels and broken lines |
+| `docker-compose.fleet.yml`, `config.fleet.json`, `sfmon.fleet.env.example` | One sfmon watching three orgs, for a fleet mode soak |
 
 ## Before you start
 
@@ -210,16 +211,77 @@ Start-Process powershell -WindowStyle Hidden -ArgumentList '-File', "$PWD/reauth
 Use `Start-Process`, not `Start-Job`, when the shell that starts it won't stay
 open: a job dies with its shell.
 
-## 3b. Check the dashboards
+## 3b. Fleet soak: several orgs in one container
+
+One sfmon watches three orgs, named in `config.fleet.json`:
+
+| Org | What it is | Login |
+|-----|------------|-------|
+| `devhub` | Your Dev Hub, with real data | JWT, as a read-only integration user |
+| `scratch` | The soak scratch org from step 1, with the load on it | Auth URL |
+| `late` | The same scratch org, as a second user | JWT, not pre-authorized when the stack starts |
+
+It checks that orgs don't affect each other (one org's expired session, failed
+login or `clear()` leaves the others alone), that both login flows work side
+by side, and that an org that can't log in at startup connects once it can.
+`org_overrides` turns off `geolocation` and `get_deployment_status` for
+`devhub`: a read-only user can't run them (see "Permissions for the
+monitoring user" in [docs/ENVIRONMENT.md](../../docs/ENVIRONMENT.md)).
+
+1. **`devhub`.** In the Dev Hub, create the integration user and the
+   read-only permission set from that docs section, and an External Client
+   App as in 3a with its own key under `jwt/devhub/`. Pre-authorize the user.
+   A Developer Edition org logs in at `https://login.salesforce.com`.
+2. **`scratch`.** Make the org as in step 1 and put its auth URL in
+   `SALESFORCE_AUTH_URL_SCRATCH`.
+3. **`late`.** In the scratch org, set up 3a's app and key (`jwt/keys/`) for a
+   second user, `sfmon-late-N@example.com`, and link the permission set to
+   the app, but don't assign it to the user yet.
+4. Copy `sfmon.fleet.env.example` to `sfmon.fleet.env` (gitignored), fill it
+   in, and start the stack with the fleet overlay. Add the reports overlay too
+   if you made the report files.
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.fleet.yml up -d
+```
+
+At startup sfmon logs `Failed to connect to org 'late'`, and **Orgs Not
+Connected** on the Job Health row shows 1 while `devhub` and `scratch` run.
+About an hour in, assign the permission set to the `late` user. Within
+`ORG_RETRY_MINUTES` (5 in the overlay) sfmon logs `Connected to org 'late'
+... after an earlier failed login`, and `late`'s panels start to fill.
+
+Run `load.ps1` against the scratch org only. Run `reauth.ps1` with one
+`-Target` per JWT org, `cli-alias|username|sfmon-org`, and it takes them in
+turn:
+
+```powershell
+Start-Process powershell -WindowStyle Hidden -ArgumentList '-File', "$PWD/reauth.ps1", '-Target', 'devhub-alias|sfmon-int-N@example.com|devhub,soak-alias|sfmon-late-N@example.com|late', '-Hours', '24'
+```
+
+Each cycle also fails unless the other orgs stayed healthy: no re-auth of
+their own and every job still succeeding. Leave `scratch` out: its auth URL
+belongs to the admin user the CLI is logged in as, and ending that user's
+sessions ends the script's own.
+
+Two orgs share the scratch org's API limit, and the Dev Hub has its own daily
+limit (15,000 calls in a Developer Edition). Watch
+`sfmon_org_limit_usage_percent{limit_name="DailyApiRequests"}` for each org
+early in the run.
+
+## 3c. Check the dashboards
 
 ```powershell
 python check_panels.py --from 24h               # every panel, default variable values
 python check_panels.py --from 24h --all-options # every option of each custom variable
+python check_panels.py --from 24h --per-org     # fleet: all orgs, then each org on its own
 ```
 
 It runs each panel's queries against Prometheus and lists panels with no data
 in the window, and time series panels whose lines break (a series that stops
-and comes back), then each job's current `sfmon_job_success`.
+and comes back), then each job's current `sfmon_job_success`. The dashboards'
+Org dropdown is set to All; `--per-org` checks every dashboard again for each
+org, so you can see which org a panel is empty for.
 
 ## 4. Screenshots
 
@@ -237,7 +299,8 @@ Dashboard uids:
 | Salesforce Audit | `salesforce-auditing` |
 | Tech Debt | `feya5pwtlxxc0d` |
 
-`--var bulk_api=bulk_api2` sets a dashboard variable. `--crop TOP BOTTOM` trims
+`--var bulk_api=bulk_api2` sets a dashboard variable; repeat it to pick orgs,
+e.g. `--var org=devhub --var org=scratch`. `--crop TOP BOTTOM` trims
 pixels off the image. Headless Chromium won't go narrower than about 500px.
 
 ## 5. Clean up
@@ -246,6 +309,9 @@ pixels off the image. Headless Chromium won't go narrower than about 500px.
 docker compose down
 sf org delete scratch --target-org helios-soak --no-prompt
 ```
+
+After a fleet soak, also deactivate the Dev Hub integration user and delete
+its permission set, permission set license assignment and External Client App.
 
 ## Things that will catch you out
 
