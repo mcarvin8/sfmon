@@ -1,0 +1,16 @@
+# Overlay for a fleet mode soak: one sfmon watching several orgs (README.md,
+# "Fleet soak"). Reads sfmon.fleet.env instead of sfmon.env, uses
+# config.fleet.json, and mounts one JWT key per Salesforce org. jwt/ is gitignored.
+#   docker compose -f docker-compose.yml -f docker-compose.fleet.yml up -d
+services:
+  sfmon:
+    env_file: !override
+      - sfmon.fleet.env
+    environment:
+      CONFIG_FILE_PATH: /config/config.fleet.json
+      # Retry the org that can't log in at startup every 5 minutes.
+      ORG_RETRY_MINUTES: "5"
+    volumes:
+      - ./config.fleet.json:/config/config.fleet.json:ro
+      - ./jwt/devhub/server.key:/run/secrets/devhub.key:ro
+      - ./jwt/keys/server.key:/run/secrets/scratch.key:ro

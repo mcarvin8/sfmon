@@ -1,4 +1,5 @@
 sfmon.env
+sfmon.fleet.env
 grafana/dashboards/
 shots/
 *.log

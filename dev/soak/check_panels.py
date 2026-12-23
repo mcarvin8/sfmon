@@ -13,6 +13,10 @@ and the run timestamps follows.
     python check_panels.py                  # last 24h, default variable values
     python check_panels.py --from 2h --all-options
     python check_panels.py --json report.json
+    python check_panels.py --from 12h --per-org   # fleet: all orgs, then each org
+
+The dashboards' org dropdown is set to All, or with --per-org to each org
+Prometheus has in turn, so a fleet run shows which org a panel is empty for.
 
 Expected empties in a scratch org: panels built on event log files (Event
 Monitoring isn't available there). Anything else empty is worth a look.
@@ -55,10 +59,24 @@ def walk(panels):
         yield from walk(p.get("panels", []))
 
 
-def variable_values(dashboard, all_options):
-    """name -> list of values to try, for custom variables."""
+LABEL_VALUES = re.compile(r"^label_values\(\s*([^,]+?)\s*,\s*(\w+)\s*\)$")
+
+
+def variable_values(dashboard, all_options, scope):
+    """name -> list of values to try, for custom and query variables.
+
+    A query variable (the dashboards' org dropdown) gets its All value, or the
+    value scope gives it: {"org": "devhub"} checks every panel for one org.
+    """
     out = {}
     for v in dashboard.get("templating", {}).get("list", []):
+        if v.get("type") == "query":
+            if v["name"] in scope:
+                # Grafana escapes a selected value for a regex matcher.
+                out[v["name"]] = [re.escape(scope[v["name"]])]
+            else:
+                out[v["name"]] = [v.get("allValue") or ".*"]
+            continue
         if v.get("type") != "custom":
             continue
         options = [o["value"] for o in v.get("options", []) if "value" in o]
@@ -67,6 +85,18 @@ def variable_values(dashboard, all_options):
             current = current[0] if current else None
         out[v["name"]] = options if all_options and options else [current]
     return out
+
+
+def query_variable_options(prometheus, dashboard, name):
+    """The values a label_values() query variable offers, from Prometheus."""
+    for v in dashboard.get("templating", {}).get("list", []):
+        if v.get("type") == "query" and v["name"] == name:
+            m = LABEL_VALUES.match(v.get("definition", ""))
+            if m:
+                return prom(
+                    prometheus, f"/api/v1/label/{m.group(2)}/values", **{"match[]": m.group(1)}
+                )
+    return []
 
 
 def expand(expr, values, window_s, step_s):
@@ -122,9 +152,8 @@ def series_gaps(result, step_s, joined_s):
     return out
 
 
-def check_dashboard(path, args, window_s, step_s, now):
-    d = json.loads(path.read_text(encoding="utf-8"))
-    values = variable_values(d, args.all_options)
+def check_dashboard(d, args, window_s, step_s, now, scope):
+    values = variable_values(d, args.all_options, scope)
     rows = []
     for p in walk(d.get("panels", [])):
         targets = [t for t in p.get("targets", []) if t.get("expr") and not t.get("hide")]
@@ -166,6 +195,7 @@ def check_dashboard(path, args, window_s, step_s, now):
         rows.append(
             {
                 "dashboard": d.get("title"),
+                "scope": ",".join(f"{k}={v}" for k, v in scope.items()) or "all orgs",
                 "id": p.get("id"),
                 "title": p.get("title") or "(untitled)",
                 "type": p.get("type"),
@@ -179,39 +209,24 @@ def check_dashboard(path, args, window_s, step_s, now):
 
 
 def job_summary(args, now):
-    ok = {
-        r["metric"]["job"]: float(r["value"][1])
-        for r in prom(args.prometheus, "/api/v1/query", query="sfmon_job_success", time=now)[
-            "result"
-        ]
-    }
-    last_ok = {
-        r["metric"]["job"]: now - float(r["value"][1])
-        for r in prom(
-            args.prometheus,
-            "/api/v1/query",
-            query="sfmon_job_last_success_timestamp_seconds",
-            time=now,
-        )["result"]
-    }
-    window = f"{seconds(args.window)}s"
-    failed_runs = {
-        r["metric"]["job"]: float(r["value"][1])
-        for r in prom(
-            args.prometheus,
-            "/api/v1/query",
-            query=f"changes(sfmon_job_success[{window}])",
-            time=now,
-        )["result"]
-    }
+    def by_job(query, value=float):
+        return {
+            (r["metric"].get("org", ""), r["metric"]["job"]): value(float(r["value"][1]))
+            for r in prom(args.prometheus, "/api/v1/query", query=query, time=now)["result"]
+        }
+
+    ok = by_job("sfmon_job_success")
+    last_ok = by_job("sfmon_job_last_success_timestamp_seconds", lambda v: now - v)
+    failed_runs = by_job(f"changes(sfmon_job_success[{seconds(args.window)}s])")
     return [
         {
-            "job": j,
-            "success": ok[j],
-            "last_success_age_s": round(last_ok.get(j, -1)),
-            "success_flips": failed_runs.get(j, 0),
+            "org": key[0],
+            "job": key[1],
+            "success": ok[key],
+            "last_success_age_s": round(last_ok.get(key, -1)),
+            "success_flips": failed_runs.get(key, 0),
         }
-        for j in sorted(ok)
+        for key in sorted(ok)
     ]
 
 
@@ -226,6 +241,11 @@ def main():
     ap.add_argument(
         "--all-options", action="store_true", help="try every option of custom variables"
     )
+    ap.add_argument(
+        "--per-org",
+        action="store_true",
+        help="fleet mode: check every dashboard for each org on its own too, not only for all orgs",
+    )
     ap.add_argument("--json", help="also write the full report here")
     args = ap.parse_args()
 
@@ -238,15 +258,20 @@ def main():
 
     panels = []
     for f in files:
-        panels += check_dashboard(f, args, window_s, step_s, now)
+        d = json.loads(f.read_text(encoding="utf-8"))
+        scopes = [{}]
+        if args.per_org:
+            scopes += [{"org": o} for o in query_variable_options(args.prometheus, d, "org")]
+        for scope in scopes:
+            panels += check_dashboard(d, args, window_s, step_s, now, scope)
     jobs = job_summary(args, now)
 
-    for dash in dict.fromkeys(p["dashboard"] for p in panels):
-        mine = [p for p in panels if p["dashboard"] == dash]
+    for dash, scope in dict.fromkeys((p["dashboard"], p["scope"]) for p in panels):
+        mine = [p for p in panels if p["dashboard"] == dash and p["scope"] == scope]
         empty = [p for p in mine if not p["ok"]]
         broken = [p for p in mine if p["broken"]]
         print(
-            f"\n== {dash}: {len(mine) - len(empty)}/{len(mine)} panels have data, "
+            f"\n== {dash} [{scope}]: {len(mine) - len(empty)}/{len(mine)} panels have data, "
             f"{len(broken)} time series panel(s) with breaks"
         )
         for p in empty:
@@ -271,10 +296,12 @@ def main():
 
     bad = [j for j in jobs if j["success"] != 1]
     print(f"\n== Jobs: {len(jobs) - len(bad)}/{len(jobs)} succeeding now")
+    fleet = any(j["org"] for j in jobs)
     for j in jobs:
         flag = "FAIL " if j["success"] != 1 else "     "
+        name = f"{j['org']}/{j['job']}" if fleet else j["job"]
         print(
-            f"   {flag}{j['job']:<48} last ok {j['last_success_age_s']:>6}s ago, "
+            f"   {flag}{name:<56} last ok {j['last_success_age_s']:>6}s ago, "
             f"success flips in window: {j['success_flips']:.0f}"
         )
 
