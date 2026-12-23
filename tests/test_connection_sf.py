@@ -148,6 +148,67 @@ class TestGetSalesforceConnectionUrl:
                     "force://clientid:clientsecret:badtoken@https://login.salesforce.com"
                 )
 
+    def test_http_error_carries_salesforce_reason(self):
+        # Seen in a fleet soak: the per-org log line said only "400 Client
+        # Error: Bad Request", and the reason sat on a line with no org name.
+        mock_response = MagicMock()
+        mock_response.status_code = 400
+        mock_response.raise_for_status.side_effect = requests.HTTPError(
+            "400 Client Error: Bad Request for url: https://x/services/oauth2/token"
+        )
+        mock_response.json.return_value = {
+            "error": "invalid_app_access",
+            "error_description": "user is not admin approved to access this app",
+        }
+
+        with (
+            patch("requests.post", return_value=mock_response),
+            patch("sfmon.connection_sf.logger") as mock_logger,
+        ):
+            from sfmon import connection_sf
+
+            with pytest.raises(requests.HTTPError) as err:
+                connection_sf.get_salesforce_connection_url(
+                    "force://clientid:clientsecret:token@https://login.salesforce.com"
+                )
+        assert str(err.value) == (
+            "Salesforce refused the login (400): "
+            "invalid_app_access: user is not admin approved to access this app"
+        )
+        assert err.value.response is mock_response
+        mock_logger.error.assert_not_called()  # the caller logs it, with the org
+
+    @pytest.mark.parametrize(
+        ("body", "text", "expected"),
+        [
+            ({"error": "invalid_grant"}, "", "invalid_grant"),
+            (
+                ValueError("not json"),
+                "<html>Down for maintenance</html>",
+                "<html>Down for maintenance</html>",
+            ),
+            (ValueError("not json"), "", "no response body"),
+        ],
+    )
+    def test_http_error_without_description(self, body, text, expected):
+        mock_response = MagicMock()
+        mock_response.status_code = 503
+        mock_response.raise_for_status.side_effect = requests.HTTPError("503")
+        if isinstance(body, Exception):
+            mock_response.json.side_effect = body
+        else:
+            mock_response.json.return_value = body
+        mock_response.text = text
+
+        with patch("requests.post", return_value=mock_response):
+            from sfmon import connection_sf
+
+            with pytest.raises(requests.HTTPError) as err:
+                connection_sf.get_salesforce_connection_url(
+                    "force://clientid:clientsecret:token@https://login.salesforce.com"
+                )
+        assert str(err.value) == f"Salesforce refused the login (503): {expected}"
+
     def test_missing_key_propagates(self):
         mock_response = MagicMock()
         mock_response.json.return_value = {}
