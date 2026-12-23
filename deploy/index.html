@@ -192,8 +192,9 @@ sfmon --once --job monitor_salesforce_limits    # one job, even if it's disabled
   <p>For the JWT bearer flow, set the org's suffixed variables instead: <code>SALESFORCE_JWT_CLIENT_ID_PROD</code>,
     <code>SALESFORCE_JWT_USERNAME_PROD</code>, <code>SALESFORCE_JWT_KEY_FILE_PROD</code>. Each org picks its own flow, so one
     container can mix them.</p>
-  <p>Every metric is labelled with its org. An org whose credentials fail is logged and skipped at startup without blocking the
-    rest. Raise <code>SCHEDULER_MAX_WORKERS</code> (default <code>min(orgs × 2, 20)</code>) if jobs queue behind each other.</p>
+  <p>Every metric is labelled with its org. An org whose login fails at startup doesn't block the rest: it's logged, reported as
+    <code>sfmon_org_connected 0</code> and retried every <code>ORG_RETRY_MINUTES</code> (default 5), and its jobs start once a
+    login works. Raise <code>SCHEDULER_MAX_WORKERS</code> (default <code>min(orgs × 2, 20)</code>) if jobs queue behind each other.</p>
   <p>The example dashboards have an <strong>Org</strong> dropdown: pick one org, several, or All to see the fleet side by side.</p>
   <figure class="shot"><img src="../assets/dashboards/fleet-job-duration.png" width="1200" height="499" loading="lazy"
     alt="Grafana: Job Duration (10 Slowest) with the Org dropdown set to All, each series named by its org: devhub, scratch and late">
