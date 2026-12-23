@@ -194,6 +194,12 @@ sfmon --once --job monitor_salesforce_limits    # one job, even if it's disabled
     container can mix them.</p>
   <p>Every metric is labelled with its org. An org whose credentials fail is logged and skipped at startup without blocking the
     rest. Raise <code>SCHEDULER_MAX_WORKERS</code> (default <code>min(orgs × 2, 20)</code>) if jobs queue behind each other.</p>
+  <p>The example dashboards have an <strong>Org</strong> dropdown: pick one org, several, or All to see the fleet side by side.</p>
+  <figure class="shot"><img src="../assets/dashboards/fleet-job-duration.png" width="1200" height="499" loading="lazy"
+    alt="Grafana: Job Duration (10 Slowest) with the Org dropdown set to All, each series named by its org: devhub, scratch and late">
+    <figcaption>Production Monitoring with three orgs in one container over 6 hours: a Dev Hub with JWT, a scratch org with an auth
+    URL, and a third org that joined an hour in, once its login was approved. Sessions were revoked four times; each org logged
+    back in on its own and no job failed.</figcaption></figure>
   <p><strong>One container per org</strong> is the alternative when you want separate restarts and resource limits: run one
     container per org, each with its own <code>ORG_NAME</code>, and scrape each as its own target.</p>
 
