@@ -71,12 +71,13 @@ sf org login web --instance-url <instance-url> --alias helios-soak-web
 Click **Allow** in the browser. Then:
 
 ```powershell
-sf org display --target-org helios-soak-web --verbose --json
+sf org auth show-sfdx-auth-url --target-org helios-soak-web --no-prompt
 ```
 
-Copy `result.sfdxAuthUrl` into `sfmon.env` (start from `sfmon.env.example`).
+Copy the `force://...` URL into `sfmon.env` (start from `sfmon.env.example`).
 That file is gitignored. Never commit it: the auth URL is a refresh token for
-the org.
+the org. Recent Salesforce CLI versions print `[REDACTED]` for `sfdxAuthUrl`
+in `sf org display --verbose`, so that command no longer works for this.
 
 Deploy the load classes, `good` first because `demo`'s test uses it:
 
