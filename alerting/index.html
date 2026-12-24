@@ -52,11 +52,13 @@ sfmon_user_license_usage_percent{license_name="Salesforce"} &gt; 90</code></pre>
   <p>A failed query doesn't stop the job or the service: the collector carries on with its other queries, counts the failure and
     reports <code>sfmon_job_success 0</code>, so a job that quietly returns empty results is still visible. The Production
     Monitoring dashboard's <a href="../metrics/#dashboards">SFMon Job Health</a> row shows the same metrics: failing jobs,
-    failed queries, and how long since each job last succeeded.</p>
-  <figure class="shot"><img src="../assets/dashboards/job-health.png" width="1200" height="730" loading="lazy"
-    alt="Grafana: the SFMon Job Health row with 0 failing jobs and 0 failed queries, job durations over 12 hours, and every job's last run OK">
-    <figcaption>Production Monitoring: SFMon's own job health over 12 hours, during which the org's session was revoked six
-    times. Each time SFMon logged back in with JWT and no job failed.</figcaption></figure>
+    failed queries, how long since each job last succeeded, and logins: orgs not connected, re-authentications and failed
+    logins.</p>
+  <figure class="shot"><img src="../assets/dashboards/job-health.png" width="1200" height="746" loading="lazy"
+    alt="Grafana: the SFMon Job Health row for three orgs over 12 hours: 0 failing jobs, 0 failed queries, every job OK, 0 orgs not connected, 6 re-authentications and 13 failed logins">
+    <figcaption>Production Monitoring: SFMon's own job health over 12 hours for three orgs in one container. Sessions were
+    revoked six times; each org logged back in with JWT and no job failed. The 13 failed logins are one org being refused at
+    startup and on each retry until its login was approved.</figcaption></figure>
   <pre><code># A job hasn't succeeded in 2 hours (expired credentials, missing permissions, API outages)
 time() - sfmon_job_last_success_timestamp_seconds &gt; 7200
 
