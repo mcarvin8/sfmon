@@ -205,38 +205,9 @@ class TestOrgAwareGaugeContextVar:
         assert dict(child._key)["org"] == "legacy-org"
 
 
-class TestBuildMetricReaders:
-    def test_only_prometheus_reader_when_otlp_unset(self):
-        from opentelemetry.exporter.prometheus import PrometheusMetricReader
-
-        from sfmon.org_gauge import _build_metric_readers
-
-        env = {k: v for k, v in os.environ.items() if k != "OTEL_EXPORTER_OTLP_ENDPOINT"}
-        with patch.dict(os.environ, env, clear=True):
-            readers = _build_metric_readers()
-        assert len(readers) == 1
-        assert isinstance(readers[0], PrometheusMetricReader)
-
-    def test_adds_otlp_reader_when_endpoint_set(self):
-        from sfmon.org_gauge import _build_metric_readers
-
-        with (
-            patch.dict(os.environ, {"OTEL_EXPORTER_OTLP_ENDPOINT": "http://collector:4318"}),
-            patch(
-                "opentelemetry.exporter.otlp.proto.http.metric_exporter.OTLPMetricExporter"
-            ) as mock_exporter,
-        ):
-            readers = _build_metric_readers()
-        try:
-            assert len(readers) == 2
-            mock_exporter.assert_called_once()
-        finally:
-            readers[1].shutdown()
-
-
 class TestOrgAwareGaugePrometheusExport:
-    """Confirms the OTel wiring actually reaches prometheus_client's default
-    registry in the exposition format /metrics scrapers expect."""
+    """Confirms the gauges reach prometheus_client's default registry in the
+    exposition format /metrics scrapers expect."""
 
     def test_gauge_appears_in_prometheus_exposition_format(self):
         gauge = make_gauge("g_export_1", "A test gauge", ["foo"])
@@ -253,6 +224,32 @@ class TestOrgAwareGaugePrometheusExport:
             gauge.clear()
         output = prometheus_client.generate_latest(prometheus_client.REGISTRY).decode()
         assert "g_export_2" not in output
+
+    def test_nan_value_is_left_out(self):
+        gauge = make_gauge("g_export_3", "A test gauge", ["foo"])
+        with patch.dict(os.environ, {"ORG_NAME": "export-org"}):
+            gauge.labels(foo="nan").set(float("nan"))
+            gauge.labels(foo="ok").set(2)
+        output = prometheus_client.generate_latest(prometheus_client.REGISTRY).decode()
+        assert 'g_export_3{foo="ok",org="export-org"} 2.0' in output
+        assert 'foo="nan"' not in output
+
+    def test_label_values_that_change_every_run_do_not_pile_up(self):
+        """A label whose value changes each run (like the limits gauge's
+        limit_utilized) must not build up state. With a scrape after each
+        run, 3,000 runs is past the 2,000 label sets after which the
+        OpenTelemetry SDK sfmon used before 5.0 put every series under
+        otel_metric_overflow="true"."""
+        gauge = make_gauge("g_export_4", "A test gauge", ["used"])
+        with patch.dict(os.environ, {"ORG_NAME": "export-org"}):
+            for used in range(3000):
+                gauge.clear()
+                gauge.labels(used=used).set(used)
+                prometheus_client.generate_latest(prometheus_client.REGISTRY)
+        output = prometheus_client.generate_latest(prometheus_client.REGISTRY).decode()
+        lines = [line for line in output.splitlines() if line.startswith("g_export_4{")]
+        assert lines == ['g_export_4{org="export-org",used="2999"} 2999.0']
+        assert "overflow" not in output
 
 
 class TestReplaceOrg:
@@ -280,7 +277,7 @@ class TestReplaceOrg:
 
 def _series(gauge):
     """{(org, foo): value} from what a scrape would see right now."""
-    return {(o.attributes["org"], o.attributes.get("foo")): o.value for o in gauge._collect(None)}
+    return {(dict(k)["org"], dict(k).get("foo")): v for k, v in gauge._snapshot()}
 
 
 class TestGaugeTransaction:

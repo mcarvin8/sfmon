@@ -118,7 +118,7 @@ scrape_configs:
 Notes:
 - The certificate is loaded once at startup. After rotating it (e.g. cert-manager renewing a Kubernetes secret), restart SFMon or roll the pod to serve the new one.
 - The Docker `HEALTHCHECK` follows these variables: it checks HTTPS without verifying the certificate, and under mTLS, where it has no client certificate, it only checks that the port accepts connections.
-- Not needed when a service mesh (Istio, Linkerd) already encrypts pod-to-pod traffic, when Prometheus scrapes over localhost or from a sidecar, or with OTLP push, where the exporter's `https://` endpoint covers transport.
+- Not needed when a service mesh (Istio, Linkerd) already encrypts pod-to-pod traffic, or when Prometheus scrapes over localhost or from a sidecar.
 
 ## Optional — secrets backend
 
@@ -137,18 +137,6 @@ JWT private keys work the same way: with a backend set, `SALESFORCE_JWT_KEY` / `
 - Region and credentials come from boto3's standard resolution chain (`AWS_REGION`/`AWS_DEFAULT_REGION`, an IAM role, `~/.aws/credentials`, etc.) — no SFMon-specific wiring.
 - Minimum IAM permission: `secretsmanager:GetSecretValue` on the secret(s) SFMon reads.
 - Secrets are fetched fresh on every connect/reconnect (startup and the session-expiry retry path in `query.py`), not cached across the process lifetime — so rotating a secret takes effect on the next reauthentication without a restart.
-
-## Optional — OTLP push
-
-Metrics and logs are always available the same way as before: metrics on `/metrics` (Prometheus scrape format), logs as JSON lines on stdout. Setting `OTEL_EXPORTER_OTLP_ENDPOINT` additionally **pushes** both to an OTLP-compatible collector or backend (Datadog, Honeycomb, Grafana Alloy, an OTel Collector, ...) — useful when you don't want to run a Prometheus scrape target, or your log pipeline ingests OTLP directly instead of tailing container stdout. Leaving it unset keeps today's behavior exactly as-is.
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | Base URL of an OTLP/HTTP collector, e.g. `http://otel-collector:4318`. When set, metrics push on a periodic interval (default 60s) in addition to being scrapeable, and log records push in addition to stdout. |
-
-Standard OTel SDK environment variables (`OTEL_EXPORTER_OTLP_HEADERS` for auth, `OTEL_METRIC_EXPORT_INTERVAL` to change the push interval, `OTEL_EXPORTER_OTLP_TIMEOUT`, etc.) are read automatically by the underlying SDK — no SFMon-specific wiring needed for those. See the [OpenTelemetry SDK environment variable spec](https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/) for the full list.
-
-The structured `event` payload on log records (see [logger.py](../src/sfmon/logger.py)) survives as a nested log attribute over OTLP — unlike Prometheus metric labels, OTLP log attributes support nested values, so no data is lost in the push path.
 
 ## Fleet mode — monitoring multiple orgs from one container
 

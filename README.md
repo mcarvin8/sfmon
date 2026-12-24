@@ -91,8 +91,6 @@ scrape_configs:
 
 Want the endpoint encrypted, or readable only by your scrapers? Set `METRICS_TLS_CERT_FILE` and `METRICS_TLS_KEY_FILE` for HTTPS, plus `METRICS_TLS_CLIENT_CA_FILE` for mTLS ([details](https://github.com/mcarvin8/sfmon/blob/main/docs/ENVIRONMENT.md#optional--metrics-endpoint-tls)).
 
-No Prometheus to scrape with? Set `OTEL_EXPORTER_OTLP_ENDPOINT` and SFMon pushes metrics and logs over OTLP instead ([details](https://github.com/mcarvin8/sfmon/blob/main/docs/ENVIRONMENT.md#optional--otlp-push)).
-
 ### 4. Import the dashboards
 
 Import the JSON files in [`grafana/`](https://github.com/mcarvin8/sfmon/tree/main/grafana) into Grafana and point them at your Prometheus data source. There are three: monitoring (limits, licenses, Apex, Bulk API, page times), audit, and tech debt. Each [release](https://github.com/mcarvin8/sfmon/releases) attaches the dashboards for that version, one JSON file each and a zip of all three, so you can import the ones that match the exporter you run.

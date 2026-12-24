@@ -20,7 +20,7 @@ def reset_config_cache():
 @pytest.fixture(autouse=True)
 def reset_custom_metrics_cache():
     """Reset the loaded custom_metrics list between tests. Gauges stay
-    cached: OTel can't unregister an instrument, so tests use unique names."""
+    cached: an OrgAwareGauge stays registered, so tests use unique names."""
     from sfmon import custom_metrics
 
     custom_metrics._metrics = None

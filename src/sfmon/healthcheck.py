@@ -10,7 +10,7 @@ Follows the same METRICS_TLS_* variables as the server:
     - mTLS: the health check has no client certificate, so it only checks
       that the port accepts TCP connections.
 
-Kept free of sfmon's heavier imports (pandas, OTel) so it runs fast every
+Kept free of sfmon's heavier imports (pandas, Salesforce clients) so it runs fast every
 interval.
 """
 
