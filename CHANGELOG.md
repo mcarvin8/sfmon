@@ -1,5 +1,16 @@
 # Changelog
 
+## [5.0.0](https://github.com/mcarvin8/sfmon/compare/v4.5.1...v5.0.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* OTLP push for metrics and logs is removed, and with it the OpenTelemetry dependencies. OTEL_EXPORTER_OTLP_ENDPOINT is ignored. Scrape /metrics (an OpenTelemetry Collector's Prometheus receiver can do this) and collect logs from stdout instead.
+
+### Bug Fixes
+
+* serve metrics with prometheus_client and drop OTLP push ([#128](https://github.com/mcarvin8/sfmon/issues/128)) ([7acf105](https://github.com/mcarvin8/sfmon/commit/7acf1057078c90b00ba557b3d38628e48cc47194))
+
 ## [4.5.1](https://github.com/mcarvin8/sfmon/compare/v4.5.0...v4.5.1) (2026-12-23)
 
 
