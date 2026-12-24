@@ -26,21 +26,16 @@ class TestLogger:
 
 
 class TestBuildHandlers:
-    def test_only_stream_handler_when_otlp_unset(self):
+    def test_only_stream_handler(self):
         from sfmon import logger
 
-        env = {k: v for k, v in os.environ.items() if k != "OTEL_EXPORTER_OTLP_ENDPOINT"}
-        with patch.dict(os.environ, env, clear=True):
-            handlers = logger._build_handlers()
+        handlers = logger._build_handlers()
         assert len(handlers) == 1
         assert isinstance(handlers[0], logging.StreamHandler)
 
-    def test_adds_otlp_handler_when_endpoint_set(self):
+    def test_otlp_endpoint_is_ignored(self):
         from sfmon import logger
 
-        with (
-            patch.dict(os.environ, {"OTEL_EXPORTER_OTLP_ENDPOINT": "http://collector:4318"}),
-            patch("opentelemetry.exporter.otlp.proto.http._log_exporter.OTLPLogExporter"),
-        ):
+        with patch.dict(os.environ, {"OTEL_EXPORTER_OTLP_ENDPOINT": "http://collector:4318"}):
             handlers = logger._build_handlers()
-        assert len(handlers) == 2
+        assert len(handlers) == 1

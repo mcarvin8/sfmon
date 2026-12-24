@@ -1,27 +1,18 @@
 """OrgAwareGauge: drop-in Prometheus-compatible gauge that auto-injects an 'org' label.
 
-Backed by the OpenTelemetry metrics SDK instead of prometheus_client.Gauge
-directly, but exposed through OTel's Prometheus exporter so `/metrics` stays
-byte-compatible with the previous implementation — existing scrape configs
-and dashboards need no changes. Moving the instrumentation layer to OTel
-here (without yet adding an OTLP exporter) is groundwork for an optional
-push path in a later change, without touching any of the ~80 call sites
-across core/ops/audit/tech_debt that call .labels()/.set()/.inc()/.clear().
-
-Each OrgAwareGauge registers one OTel ObservableGauge whose callback reads
-from an in-process dict of {label-key: value}. That dict is exactly what
-.labels(...).set()/.inc() write into and what .clear() empties (for the
-current org only) — OTel has no
-built-in way to "unset" a previously-reported label combination for a
-synchronous instrument, so an Observable instrument (pull-based, callback
-supplies only what's currently in the dict) is what makes .clear() semantics
-possible at all here.
+Each OrgAwareGauge keeps its current series in an in-process dict of
+{label-key: value}. That dict is exactly what .labels(...).set()/.inc() write
+into and what .clear() empties (for the current org only). One
+prometheus_client collector, registered on the default REGISTRY that
+metrics_server.py serves on /metrics, reads every gauge's dict on each scrape,
+so a scrape shows exactly the series the gauges hold now: a series a
+collector cleared is gone, and nothing about past label values is kept.
 
 Atomic job runs: collectors clear() a gauge and then set() its new series.
 If a scrape landed between the two it would see the org with no series. So
 the scheduler wraps each job run in gauge_transaction(): inside it, clear(),
 set(), inc() and replace_org() write to a per-run staging area, and when the
-run ends each gauge applies its staged changes under the same lock _collect()
+run ends each gauge applies its staged changes under the same lock a scrape
 reads with. A scrape sees the org's old series or its new ones, never a
 half-updated set. Outside a transaction (tests, direct calls) writes go
 straight to the gauge as before.
@@ -30,54 +21,51 @@ The org value comes from a per-job contextvar (set by the scheduler via
 set_current_org() before each job runs), falling back to the ORG_NAME
 environment variable when no contextvar has been set (e.g. single-org mode,
 or direct calls outside the scheduler such as tests).
-
-OTLP push (optional): if OTEL_EXPORTER_OTLP_ENDPOINT is set, metrics are also
-pushed there periodically in addition to being scrapeable on /metrics — for
-backends (Datadog, Honeycomb, ...) that don't run a Prometheus scrape target.
-Unset, behavior is identical to Prometheus-only. See docs/ENVIRONMENT.md.
 """
 
+import math
 import os
 import threading
 from contextlib import contextmanager
 from contextvars import ContextVar
 
-from opentelemetry.exporter.prometheus import PrometheusMetricReader
-from opentelemetry.metrics import Observation, get_meter, set_meter_provider
-from opentelemetry.sdk.metrics import MeterProvider
-from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
+from prometheus_client import REGISTRY
+from prometheus_client.metrics_core import GaugeMetricFamily
 
 _current_org: ContextVar = ContextVar("current_org", default=None)
 
 # {gauge: _Staged} for the job run in this context; None outside a run.
 _transaction: ContextVar = ContextVar("gauge_transaction", default=None)
 
-
-def _build_metric_readers():
-    """Prometheus reader is always on; OTLP push is added only when
-    OTEL_EXPORTER_OTLP_ENDPOINT is set, so default behavior is unchanged."""
-    readers = [
-        # disable_target_info/scope_info_enabled off so the Prometheus text
-        # output carries no extra otel_scope_*/target_info lines beyond what
-        # prometheus_client.Gauge would have emitted directly. Registers into
-        # prometheus_client's default REGISTRY, which is what
-        # start_http_server() in metrics_server.py already serves —
-        # no wiring changes needed there.
-        PrometheusMetricReader(disable_target_info=True, scope_info_enabled=False)
-    ]
-    if os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT"):
-        # pylint: disable=import-outside-toplevel
-        from opentelemetry.exporter.otlp.proto.http.metric_exporter import (
-            OTLPMetricExporter,
-        )
-
-        readers.append(PeriodicExportingMetricReader(OTLPMetricExporter()))
-    return readers
+# Every OrgAwareGauge created in this process, in creation order.
+_gauges = []
+_gauges_lock = threading.Lock()
 
 
-# One MeterProvider per process.
-set_meter_provider(MeterProvider(metric_readers=_build_metric_readers()))
-_meter = get_meter("sfmon")
+class _GaugeCollector:
+    """Serves every OrgAwareGauge's current series to prometheus_client."""
+
+    def describe(self):
+        # Nothing to check at registration; names are checked by the tests.
+        return []
+
+    def collect(self):
+        with _gauges_lock:
+            gauges = list(_gauges)
+        for gauge in gauges:
+            series = gauge._snapshot()
+            # A gauge with no series isn't listed at all, and a NaN or infinite
+            # value is left out, as /metrics has always done.
+            series = [(key, value) for key, value in series if math.isfinite(value)]
+            if not series:
+                continue
+            family = GaugeMetricFamily(gauge.name, gauge.documentation)
+            for key, value in series:
+                family.add_sample(gauge.name, dict(key), value)
+            yield family
+
+
+REGISTRY.register(_GaugeCollector())
 
 
 def set_current_org(org_name):
@@ -169,7 +157,7 @@ class _Child:
 
 
 class OrgAwareGauge:
-    """OTel-backed gauge with an 'org' label auto-appended and auto-injected.
+    """Gauge with an 'org' label auto-appended and auto-injected.
 
     Usage is identical to prometheus_client.Gauge — the 'org' label is
     appended automatically to the label list and injected on every .labels()
@@ -179,16 +167,17 @@ class OrgAwareGauge:
 
     def __init__(self, name, documentation, labelnames=None):
         self.name = name
+        self.documentation = documentation
         self._original_labelnames = list(labelnames or [])
         self._values = {}
         self._lock = threading.Lock()
-        _meter.create_observable_gauge(name, callbacks=[self._collect], description=documentation)
+        with _gauges_lock:
+            _gauges.append(self)
 
-    def _collect(self, options):
+    def _snapshot(self):
+        """[(label-key, value)] for every series this gauge holds now."""
         with self._lock:
-            snapshot = list(self._values.items())
-        for key, value in snapshot:
-            yield Observation(value, attributes=dict(key))
+            return list(self._values.items())
 
     def _org(self):
         return get_current_org()

@@ -65,8 +65,8 @@ _ALLOWED_KEYS = {
     "max_series",
 }
 
-# One OTel instrument per metric name for the life of the process: the meter
-# can't unregister an instrument, so reloading config reuses the gauge.
+# One gauge per metric name for the life of the process: every OrgAwareGauge
+# stays registered, so reloading config reuses the gauge.
 _gauges = {}
 _metrics = None
 
