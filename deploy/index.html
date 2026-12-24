@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deploy · SFMon</title>
-<meta name="description" content="Run SFMon as a Docker container or Python service, from a CI cron job with --once, as a GitHub Action step, or for many orgs from one container, signing in with an auth URL or the JWT bearer flow, with secrets from AWS Secrets Manager, TLS or mTLS on /metrics, and OTLP push.">
+<meta name="description" content="Run SFMon as a Docker container or Python service, from a CI cron job with --once, as a GitHub Action step, or for many orgs from one container, signing in with an auth URL or the JWT bearer flow, with secrets from AWS Secrets Manager, and TLS or mTLS on /metrics.">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="SFMon">
 <meta property="og:title" content="Deploy SFMon">
-<meta property="og:description" content="Auth URL or JWT bearer login, Docker, pip, one-shot CI runs, a GitHub Action, fleet mode, AWS Secrets Manager, TLS for /metrics and OTLP push.">
+<meta property="og:description" content="Auth URL or JWT bearer login, Docker, pip, one-shot CI runs, a GitHub Action, fleet mode, AWS Secrets Manager and TLS for /metrics.">
 <meta property="og:url" content="https://mcarvin8.github.io/sfmon/deploy/">
 <meta property="og:image" content="https://mcarvin8.github.io/sfmon/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -253,15 +253,9 @@ sfmon --once --job monitor_salesforce_limits    # one job, even if it's disabled
       rather than quietly serving plain HTTP.</li>
     <li>The certificate is loaded at startup. After it's renewed (cert-manager, for example), restart SFMon or roll the pod.</li>
     <li>The Docker health check follows these variables, so the container stays healthy with TLS or mTLS on.</li>
-    <li>You can skip it when a service mesh already encrypts pod-to-pod traffic, when Prometheus scrapes over localhost or from a
-      sidecar, or with OTLP push.</li>
+    <li>You can skip it when a service mesh already encrypts pod-to-pod traffic, or when Prometheus scrapes over localhost or from a
+      sidecar.</li>
   </ul>
-
-  <h2 id="otlp">OTLP push</h2>
-  <p>Set <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> (for example <code>http://otel-collector:4318</code>) and SFMon also pushes
-    metrics and logs to an OTLP collector or backend: Datadog, Honeycomb, Grafana Alloy or an OTel Collector. <code>/metrics</code>
-    and stdout logs keep working. Standard OTel variables such as <code>OTEL_EXPORTER_OTLP_HEADERS</code> and
-    <code>OTEL_METRIC_EXPORT_INTERVAL</code> apply.</p>
 
   <h2 id="image">Your own image</h2>
   <p>Build from <code>docker/Dockerfile</code> when you change application code or need to bake in

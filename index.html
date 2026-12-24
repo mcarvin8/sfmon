@@ -128,8 +128,9 @@ curl http://localhost:9001/metrics</code></pre>
   <pre><code>sfmon_job_success == 0</code></pre>
   <p class="callout">The usual cause is the monitoring user lacking access to an object or event log. SFMon's logs show the job
     and the error Salesforce returned. Fix the permission and the next run reports <code>1</code>.</p>
-  <p>No Docker? <code>pip install sfmon</code> and run <code>sfmon</code>. No Prometheus to scrape with? Set
-    <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> and SFMon pushes metrics and logs over OTLP. See <a href="deploy/">Deploy</a>.</p>
+  <p>No Docker? <code>pip install sfmon</code> and run <code>sfmon</code>. No Prometheus? Anything that
+    scrapes the Prometheus format can read <code>/metrics</code>, including an OpenTelemetry Collector's Prometheus receiver.
+    See <a href="deploy/">Deploy</a>.</p>
 
   <h2>Run it your way</h2>
   <div class="features two">
