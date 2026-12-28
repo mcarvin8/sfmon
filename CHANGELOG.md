@@ -1,5 +1,16 @@
 # Changelog
 
+## [7.0.0](https://github.com/mcarvin8/sfmon/compare/v6.1.0...v7.0.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* keep values, IDs and timestamps out of metric labels ([#138](https://github.com/mcarvin8/sfmon/issues/138))
+
+### Bug Fixes
+
+* keep values, IDs and timestamps out of metric labels ([#138](https://github.com/mcarvin8/sfmon/issues/138)) ([2af01a9](https://github.com/mcarvin8/sfmon/commit/2af01a97a015c79951e52f3cade4d3b9e1407397))
+
 ## [6.1.0](https://github.com/mcarvin8/sfmon/compare/v6.0.0...v6.1.0) (2026-12-28)
 
 
