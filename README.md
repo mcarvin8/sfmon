@@ -143,4 +143,4 @@ SFMon and sfdx-hardis work well together: Hardis handles metadata backup and cha
 
 ## Authors
 
-Originally developed by **Deep Suthar** and **Matt Carvin** (e.g. ECS / Kubernetes at Avalara).
+Originally developed by **Deep Suthar** and **Matt Carvin**.
