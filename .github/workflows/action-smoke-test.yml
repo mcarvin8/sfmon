@@ -1,6 +1,6 @@
 name: Action Smoke Test
 
-# Manually-triggered check that the *published* action (mcarvin8/sfmon@v3, via
+# Manually-triggered check that the *published* action (mcarvin8/sfmon@v6, via
 # the Marketplace/floating major tag) actually runs against a real org - as
 # opposed to action-build.yml, which only builds action/Dockerfile locally
 # and checks the failure path with an invalid auth URL. Run this after cutting
@@ -20,7 +20,8 @@ jobs:
     steps:
       - name: Run published SFMon action
         id: sfmon
-        uses: mcarvin8/sfmon@v3
+        # Update to the new major tag after each major release.
+        uses: mcarvin8/sfmon@v6
         with:
           job-id: ${{ inputs.job-id }}
           auth-url: ${{ secrets.SALESFORCE_AUTH_URL }}
