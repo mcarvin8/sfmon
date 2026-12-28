@@ -358,3 +358,78 @@ class TestGaugeTransaction:
                 gauge.labels(foo="a", org="prod").set(1)
             assert _series(gauge) == {}
         assert _series(gauge) == {("prod", "a"): 1.0}
+
+
+class TestSeriesCap:
+    """MAX_SERIES_PER_GAUGE caps how many series one gauge holds per org."""
+
+    def test_default_cap(self, monkeypatch):
+        from sfmon.org_gauge import DEFAULT_MAX_SERIES_PER_GAUGE, max_series_per_gauge
+
+        monkeypatch.delenv("MAX_SERIES_PER_GAUGE", raising=False)
+        assert max_series_per_gauge() == DEFAULT_MAX_SERIES_PER_GAUGE == 10_000
+
+    def test_zero_turns_the_cap_off(self, monkeypatch):
+        from sfmon.org_gauge import max_series_per_gauge
+
+        monkeypatch.setenv("MAX_SERIES_PER_GAUGE", "0")
+        assert max_series_per_gauge() is None
+
+    def test_bad_value_falls_back_to_default(self, monkeypatch):
+        from sfmon.org_gauge import max_series_per_gauge
+
+        monkeypatch.setenv("MAX_SERIES_PER_GAUGE", "lots")
+        assert max_series_per_gauge() == 10_000
+
+    def test_transaction_drops_new_series_past_cap_and_logs(self, monkeypatch):
+        from sfmon.org_gauge import gauge_transaction
+
+        monkeypatch.setenv("MAX_SERIES_PER_GAUGE", "3")
+        gauge = make_gauge("g_cap_1", "doc", ["foo"])
+        with patch("sfmon.org_gauge.logger") as log, gauge_transaction():
+            for i in range(5):
+                gauge.labels(foo=str(i), org="prod").set(i)
+        assert len(_series(gauge)) == 3
+        log.error.assert_called_once()
+        assert log.error.call_args.args[1:] == ("g_cap_1", 3, "prod", 2)
+
+    def test_cap_is_per_org(self, monkeypatch):
+        from sfmon.org_gauge import gauge_transaction
+
+        monkeypatch.setenv("MAX_SERIES_PER_GAUGE", "2")
+        gauge = make_gauge("g_cap_2", "doc", ["foo"])
+        with gauge_transaction():
+            for org in ("prod", "uat"):
+                for i in range(2):
+                    gauge.labels(foo=str(i), org=org).set(1)
+        assert len(_series(gauge)) == 4
+
+    def test_existing_series_still_update_at_cap(self, monkeypatch):
+        monkeypatch.setenv("MAX_SERIES_PER_GAUGE", "2")
+        gauge = make_gauge("g_cap_3", "doc", ["foo"])
+        gauge.labels(foo="a", org="prod").set(1)
+        gauge.labels(foo="b", org="prod").set(1)
+        with patch("sfmon.org_gauge.logger") as log:
+            gauge.labels(foo="a", org="prod").set(7)
+            gauge.labels(foo="b", org="prod").inc()
+            gauge.labels(foo="c", org="prod").set(1)
+        assert _series(gauge) == {("prod", "a"): 7.0, ("prod", "b"): 2.0}
+        log.error.assert_called_once()
+
+    def test_clear_makes_room_for_the_next_run(self, monkeypatch):
+        from sfmon.org_gauge import gauge_transaction
+
+        monkeypatch.setenv("MAX_SERIES_PER_GAUGE", "2")
+        gauge = make_gauge("g_cap_4", "doc", ["foo"])
+        gauge.replace_org([({"foo": "a"}, 1), ({"foo": "b"}, 1)], org="prod")
+        with gauge_transaction():
+            gauge.clear(org="prod")
+            gauge.labels(foo="c", org="prod").set(1)
+            gauge.labels(foo="d", org="prod").set(1)
+        assert _series(gauge) == {("prod", "c"): 1.0, ("prod", "d"): 1.0}
+
+    def test_no_cap_when_disabled(self, monkeypatch):
+        monkeypatch.setenv("MAX_SERIES_PER_GAUGE", "0")
+        gauge = make_gauge("g_cap_5", "doc", ["foo"])
+        gauge.replace_org([({"foo": str(i)}, 1) for i in range(50)], org="prod")
+        assert len(_series(gauge)) == 50

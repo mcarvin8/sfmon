@@ -1,5 +1,5 @@
-"""Guards for metric naming: one sfmon_ prefix, snake_case labels, and no
-dashboard, docs PromQL example or compat rule pointing at a metric that doesn't exist."""
+"""Guards for metric naming: one sfmon_ prefix, snake_case labels that don't
+look unbounded, and no dashboard, docs PromQL example or compat rule pointing at a metric that doesn't exist."""
 
 import importlib
 import json
@@ -76,6 +76,82 @@ def test_gauge_name_has_sfmon_prefix(gauge):
 def test_gauge_labels_are_snake_case(gauge):
     bad = [label for label in gauge._original_labelnames if not SNAKE_CASE.fullmatch(label)]
     assert not bad
+
+
+# Label names that usually mean an unbounded value: every new timestamp,
+# count or bit of free text starts a new series. Value labels like these are
+# what v6 and v7 had to remove; export the value as a gauge of its own instead.
+UNBOUNDED_LABEL = re.compile(
+    r"(^|_)(date|time|timestamp)$"  # timestamps
+    r"|(^|_)(count|total|used|lines|errors|records|licenses)(_|$)|^number_of_"  # counts
+    r"|(^|_)(value|utilized|max|min|avg|average)(_|$)"  # measured values
+    r"|^(email|message|stack_trace|request_id|exception_message)$"  # free text
+)
+
+# (gauge, label) pairs that match UNBOUNDED_LABEL but stay, each with why the
+# value doesn't churn. Adding one is a decision for review, not a way to make
+# the test pass.
+ALLOWED_UNBOUNDED_LABELS = {
+    ("sfmon_dormant_users", "created_date"): "fixed per user",
+    (
+        "sfmon_dormant_users",
+        "last_login_date",
+    ): "a dormant user doesn't log in, so it doesn't change",
+    ("sfmon_dormant_users", "email"): "one per user, rarely changes",
+    ("sfmon_dormant_portal_users", "created_date"): "fixed per user",
+    (
+        "sfmon_dormant_portal_users",
+        "last_login_date",
+    ): "a dormant user doesn't log in, so it doesn't change",
+    ("sfmon_dormant_portal_users", "email"): "one per user, rarely changes",
+    ("sfmon_dashboards_with_inactive_running_users", "created_date"): "fixed per dashboard",
+    ("sfmon_dashboards_with_inactive_running_users", "last_referenced_date"): (
+        "changes only when someone opens the dashboard; one series per dashboard"
+    ),
+    ("sfmon_scheduled_apex_jobs", "created_date"): "fixed per job",
+    ("sfmon_workflow_rules", "created_date"): "fixed per rule",
+    (
+        "sfmon_trust_maintenance",
+        "planned_start_time",
+    ): "fixed per maintenance window unless rescheduled",
+    (
+        "sfmon_trust_maintenance",
+        "planned_end_time",
+    ): "fixed per maintenance window unless rescheduled",
+    ("sfmon_security_health_check_risks", "org_value"): (
+        "one per setting; changes only when an admin changes the setting"
+    ),
+    ("sfmon_security_health_check_risks", "standard_value"): "fixed per setting by Salesforce",
+    ("sfmon_minimal_permission_sets", "permission_count"): (
+        "read from a file shipped with the image; changes only with a new image"
+    ),
+    ("sfmon_pmd_apex_violations", "start_lines"): (
+        "read from a PMD report shipped with the image; changes only with a new image"
+    ),
+}
+
+
+@pytest.mark.parametrize("gauge", GAUGES, ids=lambda g: g.name)
+def test_gauge_labels_are_bounded(gauge):
+    """Fail on a label whose name says it holds a timestamp, count or free text."""
+    bad = [
+        label
+        for label in gauge._original_labelnames
+        if UNBOUNDED_LABEL.search(label) and (gauge.name, label) not in ALLOWED_UNBOUNDED_LABELS
+    ]
+    assert not bad, (
+        f"{gauge.name} has labels that look unbounded: {bad}. Export the value as its own "
+        "gauge, or add the pair to ALLOWED_UNBOUNDED_LABELS with the reason it can't churn."
+    )
+
+
+def test_allowed_unbounded_labels_are_current():
+    """Every exception still names a real label that the pattern still flags."""
+    labels = {(g.name, label) for g in GAUGES for label in g._original_labelnames}
+    stale = [pair for pair in ALLOWED_UNBOUNDED_LABELS if pair not in labels]
+    unneeded = [pair for pair in ALLOWED_UNBOUNDED_LABELS if not UNBOUNDED_LABEL.search(pair[1])]
+    assert not stale, stale
+    assert not unneeded, unneeded
 
 
 @pytest.mark.parametrize(
