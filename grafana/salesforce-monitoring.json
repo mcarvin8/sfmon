@@ -2213,7 +2213,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "topk(5, sum by(org, entity_type) (sfmon_${bulk_api}_${interval}_entity_operations{org=~\"$org\"}))",
+              "expr": "topk by (org) (5, sum by(org, entity_type) (sfmon_${bulk_api}_${interval}_entity_operations{org=~\"$org\"}))",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
@@ -2363,7 +2363,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "(topk(5, max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_batches{org=~\"$org\"}))) * on (org) group_left (instance_url) topk by (org) (1, sfmon_org_info{org=~\"$org\"})",
+              "expr": "(topk by (org) (5, max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_batches{org=~\"$org\"}))) * on (org) group_left (instance_url) topk by (org) (1, sfmon_org_info{org=~\"$org\"})",
               "format": "table",
               "instant": true,
               "legendFormat": "__auto",
@@ -2377,7 +2377,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "(max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_records_processed{org=~\"$org\"}) and on (org, user_id, entity_type) topk(5, max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_batches{org=~\"$org\"}))) * on (org) group_left (instance_url) topk by (org) (1, sfmon_org_info{org=~\"$org\"})",
+              "expr": "(max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_records_processed{org=~\"$org\"}) and on (org, user_id, entity_type) topk by (org) (5, max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_batches{org=~\"$org\"}))) * on (org) group_left (instance_url) topk by (org) (1, sfmon_org_info{org=~\"$org\"})",
               "format": "table",
               "instant": true,
               "legendFormat": "__auto",
@@ -2391,7 +2391,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "(max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_records_failed{org=~\"$org\"}) and on (org, user_id, entity_type) topk(5, max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_batches{org=~\"$org\"}))) * on (org) group_left (instance_url) topk by (org) (1, sfmon_org_info{org=~\"$org\"})",
+              "expr": "(max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_records_failed{org=~\"$org\"}) and on (org, user_id, entity_type) topk by (org) (5, max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_batches{org=~\"$org\"}))) * on (org) group_left (instance_url) topk by (org) (1, sfmon_org_info{org=~\"$org\"})",
               "format": "table",
               "instant": true,
               "legendFormat": "__auto",
@@ -2553,7 +2553,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "(topk(5, sfmon_${bulk_api}_${interval}_entity_operations{org=~\"$org\"})) * on (org) group_left (instance_url) topk by (org) (1, sfmon_org_info{org=~\"$org\"})",
+              "expr": "(topk by (org) (5, sfmon_${bulk_api}_${interval}_entity_operations{org=~\"$org\"})) * on (org) group_left (instance_url) topk by (org) (1, sfmon_org_info{org=~\"$org\"})",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
@@ -6450,7 +6450,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_average_page_time_seconds{org=~\"$org\", page_name='$page_app_name'}",
+              "expr": "sfmon_average_page_time_seconds{org=~\"$org\", page_name=\"$page_name\"}",
               "format": "time_series",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
@@ -6461,7 +6461,7 @@
               "useBackend": false
             }
           ],
-          "title": "Average Page Time (APT) for $page_app_name",
+          "title": "Average Page Time (APT) for $page_name",
           "transparent": true,
           "type": "stat"
         },
@@ -8982,6 +8982,29 @@
         "query": {
           "qryType": 1,
           "query": "label_values(sfmon_experienced_page_time_seconds{org=~\"$org\"}, page_app_name)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {},
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(sfmon_average_page_time_seconds{org=~\"$org\"}, page_name)",
+        "hide": 0,
+        "includeAll": false,
+        "label": "Page Name",
+        "multi": false,
+        "name": "page_name",
+        "options": [],
+        "query": {
+          "qryType": 1,
+          "query": "label_values(sfmon_average_page_time_seconds{org=~\"$org\"}, page_name)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 2,
