@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.0.2](https://github.com/mcarvin8/sfmon/compare/v7.0.1...v7.0.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* list the org's own page apps in the page app variable ([#142](https://github.com/mcarvin8/sfmon/issues/142)) ([c477874](https://github.com/mcarvin8/sfmon/commit/c4778741f02694afbcb32c85d704c74ee6a900b7))
+
 ## [7.0.1](https://github.com/mcarvin8/sfmon/compare/v7.0.0...v7.0.1) (2026-12-28)
 
 
