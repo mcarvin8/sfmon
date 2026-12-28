@@ -175,7 +175,8 @@ curl http://localhost:9001/metrics</code></pre>
 
   <p class="callout">Upgrading from v3? v4 renamed every metric to start with <code>sfmon_</code>; values are unchanged. The
     <a href="https://github.com/mcarvin8/sfmon/blob/main/docs/METRICS_MIGRATION.md">migration guide</a> lists old and new names
-    and recording rules that keep v3 queries working.</p>
+    and recording rules that keep v3 queries working. Upgrading to v6? Org limit used and max moved from labels to
+    <a href="metrics/#v6">their own gauges</a>.</p>
 
   <footer>
     <p><a href="https://github.com/mcarvin8/sfmon">GitHub</a> &middot;

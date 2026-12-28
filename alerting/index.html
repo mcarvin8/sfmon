@@ -29,6 +29,9 @@
   <pre><code># Daily API limit over 80% consumed
 sfmon_org_limit_usage_percent{limit_name="DailyApiRequests"} &gt; 80
 
+# Fewer than 1,000 daily API requests left (v6.0.0+)
+sfmon_org_limit_max{limit_name="DailyApiRequests"} - sfmon_org_limit_used{limit_name="DailyApiRequests"} &lt; 1000
+
 # Active Trust incident on the pod an org runs on
 sfmon_trust_incidents == 1
 

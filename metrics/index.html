@@ -41,7 +41,8 @@
       <tr><td><code>get_salesforce_licenses</code></td><td>Hourly at :15</td><td>User, permission set and usage-based entitlement licenses</td></tr>
     </tbody>
   </table></div>
-  <p class="muted"><code>sfmon_org_limit_usage_percent</code>, <code>sfmon_user_license_seats</code>,
+  <p class="muted"><code>sfmon_org_limit_usage_percent</code>, <code>sfmon_org_limit_used</code>,
+    <code>sfmon_org_limit_max</code>, <code>sfmon_user_license_seats</code>,
     <code>sfmon_user_license_seats_used</code>, <code>sfmon_user_license_usage_percent</code>,
     <code>sfmon_permission_set_license_seats</code>, <code>sfmon_permission_set_license_seats_used</code>,
     <code>sfmon_permission_set_license_usage_percent</code>, <code>sfmon_usage_based_entitlement_seats</code>,
@@ -170,6 +171,14 @@
   <figure class="shot"><img src="../assets/dashboards/access-review.png" width="1200" height="638" loading="lazy"
     alt="Grafana: permission sets and profiles with few active users, and queues with no members">
     <figcaption>Tech Debt: permission sets and profiles almost nobody uses, and queues with no members.</figcaption></figure>
+
+  <h2 id="v6">Changed in v6</h2>
+  <p>The amount used and the maximum for each org limit are now their own gauges, <code>sfmon_org_limit_used</code> and
+    <code>sfmon_org_limit_max</code>, labeled by <code>limit_name</code>. In v5 and earlier they were the
+    <code>limit_utilized</code> and <code>max_limit</code> labels on <code>sfmon_org_limit_usage_percent</code>, so every change
+    in usage started a new series. The percentage is unchanged, and queries that group by <code>limit_name</code> keep working;
+    a query that read the removed labels needs the new gauges. See the
+    <a href="https://github.com/mcarvin8/sfmon/blob/main/docs/METRICS_MIGRATION.md#v6-org-limit-labels">migration guide</a>.</p>
 
   <h2 id="v3">Coming from v3</h2>
   <p>v4 renamed every metric to start with <code>sfmon_</code> and made every label snake_case; values are unchanged. The
