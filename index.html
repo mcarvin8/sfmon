@@ -93,14 +93,16 @@
 
   <h2 id="quick-start">Quick start</h2>
   <ol class="steps prose">
-    <li><strong>Get an auth URL</strong> for a dedicated monitoring user. An API Only User whose password never expires won't get
-      locked out. Store the <code>force://...</code> URL as a secret. Rather not depend on a refresh token? Use the
-      <a href="deploy/#jwt">JWT bearer flow</a> with an app certificate instead.</li>
+    <li><strong>Give SFMon a login</strong> for a dedicated monitoring user. An API Only User whose password never expires won't
+      get locked out. For production, use the <a href="deploy/#jwt">JWT bearer flow</a>: an app certificate, with no browser
+      login and no refresh token to be revoked. To try SFMon in a few minutes, get an auth URL instead and store the
+      <code>force://...</code> URL as a secret:</li>
   </ol>
   <pre><code>sf org login web --alias sfmon-prod
 sf org auth show-sfdx-auth-url --target-org sfmon-prod --no-prompt</code></pre>
   <ol class="steps prose" start="2">
-    <li><strong>Run SFMon.</strong> <code>ORG_NAME</code> becomes the <code>org</code> label on every metric.</li>
+    <li><strong>Run SFMon.</strong> <code>ORG_NAME</code> becomes the <code>org</code> label on every metric. With JWT, pass the
+      <a href="deploy/#jwt"><code>SALESFORCE_JWT_*</code> variables</a> in place of <code>SALESFORCE_AUTH_URL</code>.</li>
   </ol>
   <pre><code>docker run -d --name sfmon -p 9001:9001 \
   -e SALESFORCE_AUTH_URL="force://..." \

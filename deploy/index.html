@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deploy · SFMon</title>
-<meta name="description" content="Run SFMon as a Docker container or Python service, from a CI cron job with --once, as a GitHub Action step, or for many orgs from one container, signing in with an auth URL or the JWT bearer flow, with secrets from AWS Secrets Manager, and TLS or mTLS on /metrics.">
+<meta name="description" content="Run SFMon as a Docker container or Python service, from a CI cron job with --once, as a GitHub Action step, or for many orgs from one container, signing in with the JWT bearer flow or an auth URL, with secrets from AWS Secrets Manager, and TLS or mTLS on /metrics.">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="SFMon">
 <meta property="og:title" content="Deploy SFMon">
-<meta property="og:description" content="Auth URL or JWT bearer login, Docker, pip, one-shot CI runs, a GitHub Action, fleet mode, AWS Secrets Manager and TLS for /metrics.">
+<meta property="og:description" content="JWT bearer or auth URL login, Docker, pip, one-shot CI runs, a GitHub Action, fleet mode, AWS Secrets Manager and TLS for /metrics.">
 <meta property="og:url" content="https://mcarvin8.github.io/sfmon/deploy/">
 <meta property="og:image" content="https://mcarvin8.github.io/sfmon/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -29,18 +29,13 @@
   <p>Use a dedicated monitoring user with API access; making it an API Only User whose password never expires stops it from
     being locked out. It needs read access to whatever you want monitored. SFMon signs in as that user in one of two ways:</p>
   <ul>
-    <li><a href="#auth-url">An SFDX auth URL</a>: the quickest setup. It holds an OAuth refresh token from an interactive login.</li>
-    <li><a href="#jwt">The JWT bearer flow</a>: an app with your certificate and a private key. Nobody has to log in through a
-      browser, and there's no refresh token to be revoked or expired by policy.</li>
+    <li><a href="#jwt">The JWT bearer flow</a>, recommended for production: an app with your certificate and a private key.
+      Nobody has to log in through a browser, and there's no refresh token to be revoked or expired by policy.</li>
+    <li><a href="#auth-url">An SFDX auth URL</a>: the quickest to try. It holds an OAuth refresh token from an interactive login.</li>
   </ul>
+  <p>If both are set for an org, SFMon uses JWT.</p>
 
-  <h3 id="auth-url">Auth URL</h3>
-  <pre><code>sf org login web --alias sfmon-prod
-sf org auth show-sfdx-auth-url --target-org sfmon-prod --no-prompt</code></pre>
-  <p class="callout">The <code>force://...</code> URL is a long-lived credential: store it as a secret. The Salesforce CLI is only
-    needed to get it; SFMon doesn't use the CLI at runtime. When a session expires, SFMon reconnects with the same URL.</p>
-
-  <h3 id="jwt">JWT bearer flow</h3>
+  <h3 id="jwt">JWT bearer flow (recommended)</h3>
   <p class="meta">New in v4.2.0.</p>
   <p>SFMon signs a short-lived JWT with your private key and exchanges it for an access token, on startup and every time a
     session expires. You rotate it by uploading a new certificate. It's the usual choice for unattended server-to-server access,
@@ -88,6 +83,15 @@ sf org auth show-sfdx-auth-url --target-org sfmon-prod --no-prompt</code></pre>
     and preauthorized</code> means the app is missing the <code>refresh_token, offline_access</code> scope, or the user isn't
     pre-authorized.</p>
 
+  <h3 id="auth-url">Auth URL</h3>
+  <p>The quickest way to try SFMon: log in as the monitoring user with the Salesforce CLI and print the org's auth URL.</p>
+  <pre><code>sf org login web --alias sfmon-prod
+sf org auth show-sfdx-auth-url --target-org sfmon-prod --no-prompt</code></pre>
+  <p class="callout">The <code>force://...</code> URL is a long-lived credential: store it as a secret. The Salesforce CLI is only
+    needed to get it; SFMon doesn't use the CLI at runtime. When a session expires, SFMon reconnects with the same URL.
+    It stops working if the refresh token is revoked or the app's refresh token policy expires it, which is why JWT is the
+    better fit for a long-running service.</p>
+
   <h3 id="permissions">Permissions for the monitoring user</h3>
   <p>SFMon only reads, so it can run as a read-only API user. This setup was tested with the JWT flow:</p>
   <ul>
@@ -112,6 +116,8 @@ sf org auth show-sfdx-auth-url --target-org sfmon-prod --no-prompt</code></pre>
   -e SALESFORCE_AUTH_URL="force://..." \
   -e ORG_NAME="production" \
   mcarvin8/sfmon:latest</code></pre>
+  <p>The examples on this page use an auth URL to stay short. With JWT, pass the <code>SALESFORCE_JWT_*</code> variables and the
+    key mount from <a href="#jwt">JWT bearer flow</a> in place of <code>SALESFORCE_AUTH_URL</code>.</p>
   <p>Metrics are served on <code>:9001/metrics</code> (<code>METRICS_PORT</code>). To use a config file, mount it at
     <code>/app/sfmon/config.json</code> or set <code>CONFIG_FILE_PATH</code>.</p>
 
