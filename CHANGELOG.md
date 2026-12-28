@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.0.1](https://github.com/mcarvin8/sfmon/compare/v7.0.0...v7.0.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* link dashboard records to the org they came from ([#140](https://github.com/mcarvin8/sfmon/issues/140)) ([64b0465](https://github.com/mcarvin8/sfmon/commit/64b0465aa77e28698efeed3cb3510765368721c2))
+
 ## [7.0.0](https://github.com/mcarvin8/sfmon/compare/v6.1.0...v7.0.0) (2026-12-28)
 
 
