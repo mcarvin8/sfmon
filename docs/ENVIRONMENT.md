@@ -2,25 +2,25 @@
 
 ## Required
 
-Set **one** of these per org: an auth URL, or the JWT bearer variables. If `SALESFORCE_JWT_CLIENT_ID` is set, SFMon uses JWT and ignores `SALESFORCE_AUTH_URL`.
+Set **one** of these per org: the JWT bearer variables (recommended for production) or an auth URL (quickest to try). If `SALESFORCE_JWT_CLIENT_ID` is set, SFMon uses JWT and ignores `SALESFORCE_AUTH_URL`.
 
 | Variable | Description |
 |----------|-------------|
-| `SALESFORCE_AUTH_URL` | SFDX auth URL (`sf org auth show-sfdx-auth-url --target-org my-org --json > authFile.json`). Format: `force://PlatformCLI::...`. |
 | `SALESFORCE_JWT_CLIENT_ID` | Consumer key of the External Client App (or Connected App) that holds your certificate. Setting it switches the org to the JWT bearer flow. |
 | `SALESFORCE_JWT_USERNAME` | Username of the monitoring user. |
 | `SALESFORCE_JWT_KEY` | PEM private key matching the app's certificate. It can be multi-line, or one line with literal `\n` between lines. |
 | `SALESFORCE_JWT_KEY_FILE` | Path to the PEM private key, e.g. a mounted Kubernetes secret. Used instead of `SALESFORCE_JWT_KEY` when both are set. |
 | `SALESFORCE_JWT_LOGIN_URL` | Optional. Where the token request goes. Default `https://login.salesforce.com`. Use `https://test.salesforce.com` for sandboxes, or the org's My Domain URL. |
 | `SALESFORCE_JWT_AUDIENCE` | Optional. Overrides the JWT `aud` claim. By default it's `https://test.salesforce.com` for sandbox and scratch org login URLs and `https://login.salesforce.com` for everything else, which is what Salesforce expects. |
+| `SALESFORCE_AUTH_URL` | SFDX auth URL, the alternative to JWT (`sf org auth show-sfdx-auth-url --target-org my-org --no-prompt`). Format: `force://PlatformCLI::...`. |
 
 In fleet mode every variable gets the org suffix (`SALESFORCE_JWT_CLIENT_ID_PROD`, `SALESFORCE_JWT_KEY_FILE_PROD`, ...), so orgs can use different flows in the same container. See below.
 
 ### Salesforce authentication
 
-**Refresh token flow (`SALESFORCE_AUTH_URL`).** The URL contains a refresh token, which SFMon exchanges for an access token when it connects. It's the quickest setup, but the token comes from an interactive `sf org login web`, and it stops working if someone revokes it, if the app's refresh token policy expires it, or if the user's session settings change.
+**JWT bearer flow (`SALESFORCE_JWT_*`), recommended.** SFMon signs a short-lived JWT with your private key and exchanges it for an access token. Nobody has to log in through a browser, there's no refresh token to revoke, and you rotate the credential by uploading a new certificate. It's the usual choice for unattended server-to-server access, and many teams already use it for CI (`sf org login jwt`), so you can reuse that app.
 
-**JWT bearer flow (`SALESFORCE_JWT_*`).** SFMon signs a short-lived JWT with your private key and exchanges it for an access token. Nobody has to log in through a browser, there's no refresh token to revoke, and you rotate the credential by uploading a new certificate. It's the usual choice for unattended server-to-server access, and many teams already use it for CI (`sf org login jwt`), so you can reuse that app.
+**Refresh token flow (`SALESFORCE_AUTH_URL`).** The URL contains a refresh token, which SFMon exchanges for an access token when it connects. It's the quickest setup, but the token comes from an interactive `sf org login web`, and it stops working if someone revokes it, if the app's refresh token policy expires it, or if the user's session settings change.
 
 With either flow, SFMon logs in again when a session expires. With AWS Secrets Manager enabled it fetches the secret again on every login.
 
@@ -154,9 +154,9 @@ Add an `orgs` array to `config.json` to monitor several Salesforce orgs from a s
 }
 ```
 
-Each name in `orgs` resolves to a `SALESFORCE_AUTH_URL_<NAME>` environment variable (uppercased, non-alphanumeric characters replaced with `_`) — e.g. `"prod"` → `SALESFORCE_AUTH_URL_PROD`, `"sandbox-uat"` → `SALESFORCE_AUTH_URL_SANDBOX_UAT`. For JWT, use the suffixed `SALESFORCE_JWT_*_<NAME>` variables instead; each org picks its own flow. Every metric is labeled `org="prod"` / `org="sandbox-uat"` accordingly. `org_overrides` is optional and lets one org's schedule diverge from the fleet-wide `schedules` block. An org whose credentials fail to authenticate is logged and skipped at startup — it doesn't block the rest of the fleet. See [CONFIGURATION.md](CONFIGURATION.md) for the full schedule format.
+Each name in `orgs` resolves to a `SALESFORCE_AUTH_URL_<NAME>` environment variable (uppercased, non-alphanumeric characters replaced with `_`) — e.g. `"prod"` → `SALESFORCE_AUTH_URL_PROD`, `"sandbox-uat"` → `SALESFORCE_AUTH_URL_SANDBOX_UAT`. For JWT, use the suffixed `SALESFORCE_JWT_*_<NAME>` variables instead; each org picks its own flow. Every metric is labeled `org="prod"` / `org="sandbox-uat"` accordingly. `org_overrides` is optional and lets one org's schedule diverge from the fleet-wide `schedules` block. An org whose login fails at startup doesn't block the rest of the fleet: it's logged, reported as `sfmon_org_connected 0`, and retried every `ORG_RETRY_MINUTES` (default 5) until a login works, then its jobs start. See [CONFIGURATION.md](CONFIGURATION.md) for the full schedule format.
 
-Omitting `orgs` (or leaving it empty) keeps today's single-org behavior unchanged, driven by `SALESFORCE_AUTH_URL` and `ORG_NAME`.
+Omitting `orgs` (or leaving it empty) keeps single-org behavior, driven by the unsuffixed `SALESFORCE_JWT_*` or `SALESFORCE_AUTH_URL` variables and `ORG_NAME`.
 
 The shipped Grafana dashboards have an **Org** dropdown, filled from the `org` label. Pick one org, several, or All (the default). Panels that break values down (licenses, limits, Apex jobs, tables) show a series or column per org. Totals and averages, such as login counts and deployment times, are combined across the selected orgs. The Apex execution-time panels and the Trust incident panels always combine the selected orgs; pick one org to see them for that org alone. The dropdown also works for several single-org containers that each set `ORG_NAME` and share one Prometheus.
 

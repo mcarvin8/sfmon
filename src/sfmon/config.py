@@ -39,11 +39,12 @@ Fleet Mode (multiple orgs from one container):
         }
     }
 
-    Each name in "orgs" resolves to a SALESFORCE_AUTH_URL_<NAME> environment
-    variable (e.g. "prod" -> SALESFORCE_AUTH_URL_PROD). "org_overrides" is
-    optional and merges per-org schedule entries over the fleet-wide
-    "schedules" block (explicit per-org entry wins). Omitting "orgs" keeps
-    legacy single-org behavior, driven by SALESFORCE_AUTH_URL/ORG_NAME.
+    Each name in "orgs" suffixes the login variables: "prod" reads
+    SALESFORCE_JWT_*_PROD for the JWT bearer flow, or SALESFORCE_AUTH_URL_PROD.
+    "org_overrides" is optional and merges per-org schedule entries over the
+    fleet-wide "schedules" block (explicit per-org entry wins). Omitting
+    "orgs" keeps single-org behavior, driven by the unsuffixed variables and
+    ORG_NAME.
 
 Custom Metrics:
     A "custom_metrics" array adds SOQL-backed gauges (sfmon_custom_<name>)

@@ -37,11 +37,11 @@ Resource Optimization Strategy:
 The service uses APScheduler with cron-style scheduling and exposes metrics
 via Prometheus on port 9001.
 
-Environment Variables Required:
-    - SALESFORCE_AUTH_URL: SFDX authentication URL for org (single-org mode; fleet mode
-      uses SALESFORCE_AUTH_URL_<ORG_NAME> per org listed in config.json's "orgs")
+Environment Variables Required (one login per org; fleet mode suffixes each
+with _<ORG_NAME> for every org listed in config.json's "orgs"):
     - SALESFORCE_JWT_CLIENT_ID, SALESFORCE_JWT_USERNAME, SALESFORCE_JWT_KEY or
-      SALESFORCE_JWT_KEY_FILE: JWT bearer flow instead of an auth URL
+      SALESFORCE_JWT_KEY_FILE: JWT bearer flow (recommended; wins if both are set)
+    - SALESFORCE_AUTH_URL: SFDX auth URL, the alternative to JWT
 
 Environment Variables Optional:
     - CONFIG_FILE_PATH: Path to JSON configuration file (default: /app/sfmon/config.json)

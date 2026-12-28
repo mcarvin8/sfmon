@@ -36,40 +36,48 @@ All of these run on default schedules with no config file. The exceptions are PM
 
 ## Quick start
 
-### 1. Get an auth URL for the org
+### 1. Give SFMon a way to log in
 
 Use a dedicated monitoring user with API access. Making it an **API Only User** whose password never expires stops it from being locked out. It needs read access to whatever you want monitored; step 5 shows how to spot anything it can't see.
 
-Log in to the org as that user with the Salesforce CLI, then print its auth URL:
+SFMon logs in one of two ways:
 
-```bash
-sf org login web --alias sfmon-prod
-sf org auth show-sfdx-auth-url --target-org sfmon-prod --no-prompt
-```
+- **JWT bearer flow (recommended for production).** An External Client App holds your certificate; SFMon signs each login with the matching private key. No browser login, no refresh token to be revoked or expire, and you rotate it by uploading a new certificate. Setup takes an app, a certificate and pre-authorizing the user: follow [Setting up JWT](https://github.com/mcarvin8/sfmon/blob/main/docs/ENVIRONMENT.md#setting-up-jwt), then pass `SALESFORCE_JWT_CLIENT_ID`, `SALESFORCE_JWT_USERNAME` and `SALESFORCE_JWT_KEY` (or `SALESFORCE_JWT_KEY_FILE`).
+- **Auth URL (quickest to try).** Log in as the monitoring user with the Salesforce CLI and print the org's auth URL:
 
-The URL (`force://...`) is a long-lived credential: store it as a secret. The CLI is only needed for this step; SFMon doesn't use it at runtime. The URL is only available for orgs logged in with `sf org login web`.
+  ```bash
+  sf org login web --alias sfmon-prod
+  sf org auth show-sfdx-auth-url --target-org sfmon-prod --no-prompt
+  ```
 
-Rather not depend on a refresh token? SFMon also supports the **JWT bearer flow**: an External Client App with your certificate, plus `SALESFORCE_JWT_CLIENT_ID`, `SALESFORCE_JWT_USERNAME` and `SALESFORCE_JWT_KEY` in place of `SALESFORCE_AUTH_URL` ([setup](https://github.com/mcarvin8/sfmon/blob/main/docs/ENVIRONMENT.md#setting-up-jwt)).
+  The URL (`force://...`) holds a refresh token: store it as a secret. It stops working if the token is revoked or the app's refresh token policy expires it. The CLI is only needed for this step; SFMon doesn't use it at runtime. The URL is only available for orgs logged in with `sf org login web`.
+
+If both are set, SFMon uses JWT.
 
 ### 2. Run SFMon
 
-Run the Docker image with the environment variables:
+Run the Docker image with the environment variables. With JWT:
 
 ```bash
 docker run -d --name sfmon -p 9001:9001 \
-  -e SALESFORCE_AUTH_URL="force://..." \
+  -e SALESFORCE_JWT_CLIENT_ID="3MVG9..." \
+  -e SALESFORCE_JWT_USERNAME="sfmon@example.com" \
+  -e SALESFORCE_JWT_KEY_FILE=/run/secrets/sfmon.key \
+  -v /host/path/server.key:/run/secrets/sfmon.key:ro \
   -e ORG_NAME="production" \
   mcarvin8/sfmon:latest
 ```
 
+With an auth URL, replace the `SALESFORCE_JWT_*` lines and the key mount with `-e SALESFORCE_AUTH_URL="force://..."`. For a sandbox over JWT, also set `SALESFORCE_JWT_LOGIN_URL=https://test.salesforce.com`.
+
 `ORG_NAME` becomes the `org` label on every metric.
 
-Prefer not to use Docker? Install the package, set environment variables, and run the Python module:
+Prefer not to use Docker? Install the package, set the same environment variables, and run the Python module:
 
 ```bash
 pip install sfmon
-SALESFORCE_AUTH_URL="force://PlatformCLI::..." 
-ORG_NAME="production" 
+export SALESFORCE_JWT_CLIENT_ID="3MVG9..." SALESFORCE_JWT_USERNAME="sfmon@example.com"
+export SALESFORCE_JWT_KEY_FILE=/path/to/server.key ORG_NAME="production"
 python3 -m sfmon.salesforce_monitoring
 ```
 

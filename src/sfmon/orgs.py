@@ -1,16 +1,18 @@
 """Org registry: resolves which Salesforce orgs to monitor and connects to each.
 
-Fleet mode (config.json has a non-empty "orgs" list): each name resolves to a
-SALESFORCE_AUTH_URL_<NAME> environment variable, keeping credentials out of the
-mounted config file.
+Each org logs in with the JWT bearer flow (recommended) or an auth URL:
 
-Legacy single-org mode (no "orgs" configured): behaves exactly as before —
-one org, named by ORG_NAME (or "default" if unset), authenticated via the
-plain SALESFORCE_AUTH_URL environment variable.
+- JWT: when SALESFORCE_JWT_CLIENT_ID[_<NAME>] is set, the org logs in with an
+  External Client App's consumer key, a username and a private key. It wins
+  over an auth URL set for the same org. See docs/ENVIRONMENT.md.
+- Auth URL: otherwise SALESFORCE_AUTH_URL[_<NAME>] holds an SFDX auth URL.
 
-JWT bearer flow (optional): when SALESFORCE_JWT_CLIENT_ID[_<NAME>] is set,
-the org logs in with a connected app's consumer key, a username and a private
-key instead of an auth URL. See docs/ENVIRONMENT.md.
+Fleet mode (config.json has a non-empty "orgs" list): each name suffixes those
+variables (SALESFORCE_JWT_CLIENT_ID_PROD, SALESFORCE_AUTH_URL_PROD), keeping
+credentials out of the mounted config file.
+
+Single-org mode (no "orgs" configured): one org, named by ORG_NAME (or
+"default" if unset), using the unsuffixed variables.
 
 Secrets backend (optional): set SECRETS_BACKEND=aws to fetch the auth URL
 from AWS Secrets Manager instead of the environment, using the same
