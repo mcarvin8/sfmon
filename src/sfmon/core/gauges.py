@@ -7,10 +7,18 @@ USED_LICENSES = "Used Salesforce licenses"
 USED_LICENSES_PERCENTAGE = "Percentage of Salesforce licenses used"
 
 # API and Limits
+# Used and max are their own gauges, not labels: as labels, every change in
+# usage started a new series.
 api_usage_percentage_gauge = OrgAwareGauge(
     "sfmon_org_limit_usage_percent",
     "Salesforce API Usage Percentage",
-    ["limit_name", "limit_description", "limit_utilized", "max_limit"],
+    ["limit_name", "limit_description"],
+)
+org_limit_used_gauge = OrgAwareGauge(
+    "sfmon_org_limit_used", "Amount of a Salesforce org limit used", ["limit_name"]
+)
+org_limit_max_gauge = OrgAwareGauge(
+    "sfmon_org_limit_max", "Maximum allowed for a Salesforce org limit", ["limit_name"]
 )
 
 # Licenses - User Licenses
