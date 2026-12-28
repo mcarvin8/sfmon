@@ -47,6 +47,8 @@
     <code>sfmon_permission_set_license_seats</code>, <code>sfmon_permission_set_license_seats_used</code>,
     <code>sfmon_permission_set_license_usage_percent</code>, <code>sfmon_usage_based_entitlement_seats</code>,
     <code>sfmon_usage_based_entitlement_seats_used</code>, <code>sfmon_usage_based_entitlement_usage_percent</code>,
+    <code>sfmon_permission_set_license_expiration_timestamp_seconds</code>,
+    <code>sfmon_usage_based_entitlement_expiration_timestamp_seconds</code>,
     <code>sfmon_trust_incidents</code>, <code>sfmon_trust_maintenance</code></p>
 
   <h2 id="ops">Ops: Apex, Bulk API, performance and deployments</h2>
@@ -70,7 +72,10 @@
     <code>VERY_LONG_RUNNING_APEX_MS</code>). Metrics include <code>sfmon_apex_flex_queue_jobs</code>,
     <code>sfmon_apex_executions</code>, <code>sfmon_apex_long_running_executions_percent</code>,
     <code>sfmon_apex_concurrent_long_running_errors</code>, <code>sfmon_apex_exceptions_by_category</code>,
-    <code>sfmon_async_apex_jobs</code>, <code>sfmon_bulk_api_daily_batches</code>, <code>sfmon_bulk_api2_hourly_batches</code>,
+    <code>sfmon_apex_exceptions</code>, <code>sfmon_apex_long_running_requests</code>,
+    <code>sfmon_async_apex_jobs</code>, <code>sfmon_async_apex_job_errors</code>, <code>sfmon_bulk_api_daily_batches</code>,
+    <code>sfmon_bulk_api2_hourly_batches</code>, <code>sfmon_bulk_api_hourly_records_processed</code>,
+    <code>sfmon_bulk_api_hourly_records_failed</code>,
     <code>sfmon_experienced_page_time_seconds</code>, <code>sfmon_deployment_count</code>,
     <code>sfmon_deployment_status</code>, <code>sfmon_deployment_duration_minutes</code>,
     <code>sfmon_validation_count</code>, <code>sfmon_validation_status</code> and
@@ -178,6 +183,30 @@
   <figure class="shot"><img src="../assets/dashboards/access-review.png" width="1200" height="638" loading="lazy"
     alt="Grafana: permission sets and profiles with few active users, and queues with no members">
     <figcaption>Tech Debt: permission sets and profiles almost nobody uses, and queues with no members.</figcaption></figure>
+
+  <h2 id="v7">Changed in v7</h2>
+  <p>v7 removes every label that held a value, an ID, a timestamp or free text, so a gauge no longer starts a new series
+    each time a count changes or a new job runs. The values those labels held are now gauges of their own:</p>
+  <ul>
+    <li>Bulk API records processed and failed: <code>sfmon_bulk_api{,2}_{hourly,daily}_records_processed</code> and
+      <code>..._records_failed</code>. Batches are counted per <code>user_id</code> and <code>entity_type</code>, not per job.</li>
+    <li>Scheduled Apex fire times: <code>sfmon_scheduled_apex_job_next_fire_timestamp_seconds</code> and
+      <code>..._previous_fire_timestamp_seconds</code>.</li>
+    <li>Async Apex errors: <code>sfmon_async_apex_job_errors</code>.</li>
+    <li>License expiration dates: <code>sfmon_permission_set_license_expiration_timestamp_seconds</code> and
+      <code>sfmon_usage_based_entitlement_expiration_timestamp_seconds</code>.</li>
+  </ul>
+  <p>Three gauges are replaced. <code>sfmon_apex_exception_details</code> becomes <code>sfmon_apex_exceptions</code>, a count by
+    category, type and kind (<code>cpu_timeout</code>, <code>row_lock</code> or <code>other</code>). The two
+    <code>sfmon_apex_top_long_running_*</code> gauges become four gauges labelled only by <code>entry_point</code>, starting with
+    <code>sfmon_apex_long_running_requests</code>. The flex queue is counted per Apex class, and the license usage
+    percentages keep only <code>license_name</code> and <code>status</code>.</p>
+  <p>In a test with made-up data for two orgs over 24 collection rounds, sfmon exported 506 distinct series where v6 exported 4,668. See the
+    <a href="https://github.com/mcarvin8/sfmon/blob/main/docs/METRICS_MIGRATION.md#v7-bounded-labels">migration guide</a>
+    for the query to use instead of each removed label.</p>
+  <p>From v7.0.1, record links on the dashboards open in the org each row came from. sfmon exports
+    <code>sfmon_org_info</code>, always 1, with the org's URL in its <code>instance_url</code> label, and the linked tables
+    join on it by org.</p>
 
   <h2 id="v6">Changed in v6</h2>
   <p>The amount used and the maximum for each org limit are now their own gauges, <code>sfmon_org_limit_used</code> and
