@@ -36,6 +36,10 @@ Run all three before every commit. CI runs the same.
   (`test_every_metric_is_on_a_dashboard`). A metric kept off on purpose goes
   in `NOT_ON_DASHBOARDS` in `tests/test_metric_names.py`, with a reason.
 - Dashboard queries may only use defined metrics.
+- Label names that look like timestamps, counts, measured values or free text
+  (`*_date`, `*_time`, `total_*`, `used_*`, `avg_*`, `email` ...) fail
+  `test_gauge_labels_are_bounded`. Export the value as its own gauge; a label
+  that truly can't churn goes in `ALLOWED_UNBOUNDED_LABELS` with a reason.
 - v3 compatibility: `prometheus/` has recording rules mapping old v3 names to
   the `sfmon_` names. A new metric with no v3 name goes in `NO_V3_NAME`.
 

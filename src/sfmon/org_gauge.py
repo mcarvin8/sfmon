@@ -21,6 +21,12 @@ The org value comes from a per-job contextvar (set by the scheduler via
 set_current_org() before each job runs), falling back to the ORG_NAME
 environment variable when no contextvar has been set (e.g. single-org mode,
 or direct calls outside the scheduler such as tests).
+
+Series cap: a gauge keeps at most MAX_SERIES_PER_GAUGE series per org
+(default 10,000; 0 turns the cap off). A write that would add a series past
+the cap is dropped and logged, so a label that unexpectedly holds unbounded
+values can't flood Prometheus. Updates to series the gauge already holds are
+never dropped.
 """
 
 import math
@@ -31,6 +37,10 @@ from contextvars import ContextVar
 
 from prometheus_client import REGISTRY
 from prometheus_client.metrics_core import GaugeMetricFamily
+
+from .logger import logger
+
+DEFAULT_MAX_SERIES_PER_GAUGE = 10_000
 
 _current_org: ContextVar = ContextVar("current_org", default=None)
 
@@ -122,6 +132,34 @@ def _org_of(key):
     return dict(key).get("org")
 
 
+def max_series_per_gauge():
+    """Series one gauge may hold per org (MAX_SERIES_PER_GAUGE), or None for no cap."""
+    raw = os.getenv("MAX_SERIES_PER_GAUGE", "").strip()
+    if not raw:
+        return DEFAULT_MAX_SERIES_PER_GAUGE
+    try:
+        cap = int(raw)
+    except ValueError:
+        logger.warning(
+            "MAX_SERIES_PER_GAUGE must be a whole number; using %d", DEFAULT_MAX_SERIES_PER_GAUGE
+        )
+        return DEFAULT_MAX_SERIES_PER_GAUGE
+    return cap if cap > 0 else None
+
+
+def _log_dropped(gauge, dropped, cap):
+    for org, count in sorted(dropped.items()):
+        logger.error(
+            "Gauge %s reached %d series for org '%s' and dropped %d new series. One of its "
+            "labels probably holds unbounded values (an ID, timestamp, count or free text). "
+            "Set MAX_SERIES_PER_GAUGE to change the limit.",
+            gauge.name,
+            cap,
+            org,
+            count,
+        )
+
+
 class _Child:
     """Bound label-values handle returned by OrgAwareGauge.labels(...)."""
 
@@ -136,8 +174,7 @@ class _Child:
         if staged is not None:
             staged.values[self._key] = float(value)
             return
-        with self._gauge._lock:
-            self._gauge._values[self._key] = float(value)
+        self._gauge._write_direct(self._key, lambda current: float(value))
 
     def inc(self, amount=1):
         staged = self._gauge._staged()
@@ -151,9 +188,7 @@ class _Child:
                     current = self._gauge._values.get(self._key, 0.0)
             staged.values[self._key] = current + amount
             return
-        with self._gauge._lock:
-            current = self._gauge._values.get(self._key, 0.0)
-            self._gauge._values[self._key] = current + amount
+        self._gauge._write_direct(self._key, lambda current: current + amount)
 
 
 class OrgAwareGauge:
@@ -192,11 +227,46 @@ class OrgAwareGauge:
         return transaction[self]
 
     def _apply(self, changes):
+        cap = max_series_per_gauge()
         with self._lock:
             if changes.cleared_orgs:
                 for key in [k for k in self._values if _org_of(k) in changes.cleared_orgs]:
                     del self._values[key]
-            self._values.update(changes.values)
+            dropped = self._admit(changes.values, cap)
+        if dropped:
+            _log_dropped(self, dropped, cap)
+
+    def _admit(self, values, cap):
+        """Write values into the gauge, skipping new series past the cap.
+
+        Call with self._lock held. Returns {org: number of series dropped}.
+        """
+        if cap is None or all(key in self._values for key in values):
+            self._values.update(values)
+            return {}
+        counts = {}
+        for key in self._values:
+            org = _org_of(key)
+            counts[org] = counts.get(org, 0) + 1
+        dropped = {}
+        for key, value in values.items():
+            if key not in self._values:
+                org = _org_of(key)
+                if counts.get(org, 0) >= cap:
+                    dropped[org] = dropped.get(org, 0) + 1
+                    continue
+                counts[org] = counts.get(org, 0) + 1
+            self._values[key] = value
+        return dropped
+
+    def _write_direct(self, key, update):
+        """Set one series outside a transaction, applying the series cap."""
+        cap = max_series_per_gauge()
+        with self._lock:
+            value = update(self._values.get(key, 0.0))
+            dropped = self._admit({key: value}, cap)
+        if dropped:
+            _log_dropped(self, dropped, cap)
 
     def labels(self, *args, **kwargs):
         if args:
