@@ -1,5 +1,16 @@
 # Changelog
 
+## [6.0.0](https://github.com/mcarvin8/sfmon/compare/v5.0.0...v6.0.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* sfmon_org_limit_usage_percent no longer has the limit_utilized and max_limit labels. Query sfmon_org_limit_used and sfmon_org_limit_max instead. See docs/METRICS_MIGRATION.md.
+
+### Bug Fixes
+
+* export org limit used and max as gauges, not labels ([#132](https://github.com/mcarvin8/sfmon/issues/132)) ([cb6307f](https://github.com/mcarvin8/sfmon/commit/cb6307f8aa1f7337e9bb721984b603ed796b48dc))
+
 ## [5.0.0](https://github.com/mcarvin8/sfmon/compare/v4.5.1...v5.0.0) (2026-12-24)
 
 
