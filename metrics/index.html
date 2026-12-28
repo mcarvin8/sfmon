@@ -148,6 +148,13 @@
         <td>Health Check, Apex, Users, Profiles &amp; Permission Sets, Queues &amp; Public Groups, Dashboards, Workflow Rules, Code Quality (PMD)</td></tr>
     </tbody>
   </table></div>
+  <p>Most rows start collapsed, and Grafana only runs a collapsed row's queries when you open it, which keeps each load light.
+    From v6.1.0, Production Monitoring opens with API Usage and SFMon Job Health expanded, Tech Debt with Health Check, and
+    Auditing with Large Query Monitoring and Audit Trail Records.</p>
+  <figure class="shot"><img src="../assets/dashboards/monitoring-default.png" width="1200" height="1853" loading="lazy"
+    alt="Grafana: the Production Monitoring dashboard as it opens, with API Usage and SFMon Job Health expanded and the other rows collapsed">
+    <figcaption>Production Monitoring as it opens, 12 minutes into a v6.1.0 run against a Dev Hub: org limits with the used
+      vs. max table, and all 41 jobs succeeding with no failed logins.</figcaption></figure>
   <p class="muted">The screenshots below come from a scratch org running the Helios Energy demo app from the
     <a href="https://github.com/hardisgroupcom/sfdx-hardis-training">sfdx-hardis training</a>, with batch jobs, deployments and a
     second user added over two hours. Panels that read event logs are left out, since scratch orgs have no Event Monitoring.</p>
