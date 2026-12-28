@@ -1,5 +1,18 @@
 # Changelog
 
+## [6.1.0](https://github.com/mcarvin8/sfmon/compare/v6.0.0...v6.1.0) (2026-12-28)
+
+
+### Features
+
+* open the key dashboard rows by default ([#137](https://github.com/mcarvin8/sfmon/issues/137)) ([1ef8266](https://github.com/mcarvin8/sfmon/commit/1ef82660c82006fd91a1a7992d16bf57952b921a))
+
+
+### Bug Fixes
+
+* explain an empty Async Apex Execution Summary ([#136](https://github.com/mcarvin8/sfmon/issues/136)) ([9e6a036](https://github.com/mcarvin8/sfmon/commit/9e6a03660b31ab99ade8b8a62e8489c8833a5d18))
+* pin the GitHub Action's sfmon to its release ([#134](https://github.com/mcarvin8/sfmon/issues/134)) ([65bffa7](https://github.com/mcarvin8/sfmon/commit/65bffa7fcf239edb8b2e8a81686fa4432715bdb7))
+
 ## [6.0.0](https://github.com/mcarvin8/sfmon/compare/v5.0.0...v6.0.0) (2026-12-28)
 
 
