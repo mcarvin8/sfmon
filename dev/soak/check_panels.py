@@ -7,8 +7,11 @@ to every option with --all-options. A panel is "empty" when none of its
 targets return a sample in the window. A time series panel has "breaks" when
 a series stops and comes back inside the window, which Grafana draws as a
 gap in the line (gaps the panel's spanNulls setting joins are ignored). A
-series starting late or ending early is not a break. A job summary from sfmon_job_success
-and the run timestamps follows.
+series starting late or ending early is not a break, but a time series panel
+"stops" when one of a query's series ends well before the others from the same
+query (for example one limit's line ending while the rest carry on), which is
+how a metric that quietly stops being exported shows up. A job summary from
+sfmon_job_success and the run timestamps follows.
 
     python check_panels.py                  # last 24h, default variable values
     python check_panels.py --from 2h --all-options
@@ -152,6 +155,29 @@ def series_gaps(result, step_s, joined_s):
     return out
 
 
+def series_stops(result, step_s):
+    """Series that end well before the query's other series do.
+
+    The yardstick is the newest sample of any series in the result, so a whole
+    query going quiet (sfmon down, laptop asleep) isn't flagged here; one
+    series out of several ending early is. A series whose labels change over
+    time ends early too, so this also catches label churn.
+    """
+    lasts = [(s, float(s["values"][-1][0])) for s in result if s.get("values")]
+    if len(lasts) < 2:
+        return []
+    newest = max(last for _, last in lasts)
+    slack = max(3 * step_s, 600)
+    return [
+        {
+            "series": {k: v for k, v in s["metric"].items() if k not in ("__name__", "instance")},
+            "last": last,
+        }
+        for s, last in lasts
+        if newest - last > slack
+    ]
+
+
 def check_dashboard(d, args, window_s, step_s, now, scope):
     values = variable_values(d, args.all_options, scope)
     rows = []
@@ -179,15 +205,17 @@ def check_dashboard(d, args, window_s, step_s, now, scope):
                         if is_ts and joined is not None
                         else []
                     )
+                    stops = series_stops(data["result"], step_s) if is_ts else []
                     err = None
                 except Exception as e:  # report and keep going
-                    series, gaps, err = 0, [], str(e)
+                    series, gaps, stops, err = 0, [], [], str(e)
                 results.append(
                     {
                         "ref": t.get("refId"),
                         "vars": label,
                         "series": series,
                         "gaps": gaps,
+                        "stops": stops,
                         "error": err,
                         "expr": expr,
                     }
@@ -201,6 +229,7 @@ def check_dashboard(d, args, window_s, step_s, now, scope):
                 "type": p.get("type"),
                 "ok": any(r["series"] for r in results),
                 "broken": any(r["gaps"] for r in results),
+                "stopped": any(r["stops"] for r in results),
                 "errors": [r for r in results if r["error"]],
                 "targets": results,
             }
@@ -270,9 +299,10 @@ def main():
         mine = [p for p in panels if p["dashboard"] == dash and p["scope"] == scope]
         empty = [p for p in mine if not p["ok"]]
         broken = [p for p in mine if p["broken"]]
+        stopped = [p for p in mine if p["stopped"]]
         print(
             f"\n== {dash} [{scope}]: {len(mine) - len(empty)}/{len(mine)} panels have data, "
-            f"{len(broken)} time series panel(s) with breaks"
+            f"{len(broken)} time series panel(s) with breaks, {len(stopped)} with series that stop early"
         )
         for p in empty:
             print(f"   EMPTY  #{p['id']:<4} {p['title']}  [{p['type']}]")
@@ -290,6 +320,14 @@ def main():
                     )
                     more = f" (+{len(g['holes']) - 4} more)" if len(g["holes"]) > 4 else ""
                     print(f"            {t['ref']} {t['vars']} {g['series']}: {holes}{more}")
+        for p in stopped:
+            print(f"   STOPS  #{p['id']:<4} {p['title']}")
+            for t in p["targets"]:
+                for g in t["stops"][:4]:
+                    when = time.strftime("%m-%d %H:%M", time.localtime(g["last"]))
+                    print(f"            {t['ref']} {t['vars']} {g['series']}: last sample {when}")
+                if len(t["stops"]) > 4:
+                    print(f"            {t['ref']} (+{len(t['stops']) - 4} more)")
         for p in mine:
             for e in p["errors"]:
                 print(f"   ERROR  #{p['id']:<4} {p['title']}: {e['error']}")

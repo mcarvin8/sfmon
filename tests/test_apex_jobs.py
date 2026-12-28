@@ -440,6 +440,27 @@ class TestAsyncApexExecutionSummary:
             async_apex_execution_summary(mock_sf)
         m.labels.assert_not_called()
 
+    def test_visualforce_only_log_says_why_it_is_empty(self, mock_sf):
+        from sfmon.ops.apex_jobs import async_apex_execution_summary
+
+        logs = [
+            {
+                "ENTRY_POINT": "VF- /apex/page",
+                "QUIDDITY": "V",
+                "RUN_TIME": "544",
+                "CPU_TIME": "314",
+            },
+        ]
+        with (
+            patch("sfmon.ops.apex_jobs.parse_logs", return_value=iter(logs)),
+            patch("sfmon.ops.apex_jobs.apex_entry_point_count") as m,
+            patch("sfmon.ops.apex_jobs.logger") as log,
+        ):
+            async_apex_execution_summary(mock_sf)
+        m.labels.assert_not_called()
+        assert "no async Apex executions" in log.info.call_args.args[0]
+        log.error.assert_not_called()
+
     def test_handles_none_logs(self, mock_sf):
         from sfmon.ops.apex_jobs import async_apex_execution_summary
 

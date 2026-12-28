@@ -26,7 +26,7 @@ on PyPI.
 | `docker-compose.jwt.yml` | Overlay that mounts `jwt/keys/server.key` for a JWT bearer flow soak |
 | `reauth.ps1` | Ends sfmon's Salesforce session on a schedule and checks it re-authenticates |
 | `keepawake.ps1` | Holds off idle sleep until a given time, for runs on a laptop |
-| `check_panels.py` | Runs every dashboard panel's queries; lists empty panels and broken lines |
+| `check_panels.py` | Runs every dashboard panel's queries; lists empty panels, broken lines and series that stop early |
 | `docker-compose.fleet.yml`, `config.fleet.json`, `sfmon.fleet.env.example` | One sfmon watching three orgs, for a fleet mode soak |
 
 ## Before you start
@@ -36,8 +36,10 @@ on PyPI.
 - Docker Desktop.
 - Python 3.11+ and PowerShell (Windows PowerShell 5.1 or `pwsh`).
 - Edge or Chrome for screenshots, or set `BROWSER` to a Chromium binary.
-- A machine that stays awake for the whole run. Turn off sleep on AC power
-  first; the screen can still turn off.
+- A machine that stays awake for the whole run, plugged in. Turn off sleep on
+  AC power first; the screen can still turn off. `keepawake.ps1` doesn't help
+  once a laptop is unplugged: on battery it went into standby mid-run anyway,
+  leaving a 10-hour hole in the v5.0.0 fleet soak.
 
 ## 1. Make the org
 
@@ -279,8 +281,11 @@ python check_panels.py --from 24h --per-org     # fleet: all orgs, then each org
 ```
 
 It runs each panel's queries against Prometheus and lists panels with no data
-in the window, and time series panels whose lines break (a series that stops
-and comes back), then each job's current `sfmon_job_success`. The dashboards'
+in the window, time series panels whose lines break (a series that stops
+and comes back), and time series panels with a series that stops early while
+the query's other series carry on (how a metric that's no longer exported
+shows up: in the v4.5.0 fleet soak, `DailyApiRequests` stopped while the other
+limits kept going). Then each job's current `sfmon_job_success`. The dashboards'
 Org dropdown is set to All; `--per-org` checks every dashboard again for each
 org, so you can see which org a panel is empty for.
 
