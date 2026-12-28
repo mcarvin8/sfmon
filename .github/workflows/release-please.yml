@@ -53,8 +53,8 @@ jobs:
       - name: Run release-please
         id: release
         uses: googleapis/release-please-action@v5
-        with:
-          release-type: simple
+        # Settings are in release-please-config.json (release type, and
+        # action/Dockerfile's sfmon pin as an extra file to bump).
 
   publish-docker:
     runs-on: ubuntu-latest
