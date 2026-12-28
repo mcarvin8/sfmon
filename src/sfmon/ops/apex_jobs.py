@@ -373,6 +373,13 @@ def async_apex_execution_summary(sf):
 
         valid_quiddities = ["F", "S", "Q", "BA", "C", "K", "QTXF", "B"]
         df = df[df["QUIDDITY"].isin(valid_quiddities)]
+        if df.empty:
+            logger.info(
+                "Latest ApexExecution event log has no async Apex executions "
+                "(quiddities %s); nothing to summarize.",
+                ",".join(valid_quiddities),
+            )
+            return
 
         df["RUN_TIME"] = pd.to_numeric(df["RUN_TIME"])
         df["CPU_TIME"] = pd.to_numeric(df["CPU_TIME"])

@@ -6448,7 +6448,8 @@
                     "value": 60
                   }
                 ]
-              }
+              },
+              "noValue": "No async Apex executions in the latest hourly ApexExecution log"
             },
             "overrides": [
               {
@@ -6830,7 +6831,8 @@
             }
           ],
           "transparent": true,
-          "type": "table"
+          "type": "table",
+          "description": "Runs, run time and CPU time per Apex entry point, from the newest hourly ApexExecution event log. Counts only async and batch-style executions (future, queueable, batch, scheduled and similar); Visualforce, Lightning and other synchronous requests are left out. Needs Event Monitoring: orgs without it have no hourly log."
         }
       ],
       "title": "Performance",
