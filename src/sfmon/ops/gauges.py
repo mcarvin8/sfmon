@@ -5,14 +5,18 @@ from ..org_gauge import OrgAwareGauge
 # Bulk API 1.0
 daily_batch_count_metric = OrgAwareGauge(
     "sfmon_bulk_api_daily_batches",
-    "Count of batches by job_id, user_id, and entity_type",
-    [
-        "job_id",
-        "user_id",
-        "entity_type",
-        "total_records_failed",
-        "total_records_processed",
-    ],
+    "Count of Bulk API batches by user_id and entity_type",
+    ["user_id", "entity_type"],
+)
+daily_records_processed_metric = OrgAwareGauge(
+    "sfmon_bulk_api_daily_records_processed",
+    "Bulk API records processed by user_id and entity_type",
+    ["user_id", "entity_type"],
+)
+daily_records_failed_metric = OrgAwareGauge(
+    "sfmon_bulk_api_daily_records_failed",
+    "Bulk API records failed by user_id and entity_type",
+    ["user_id", "entity_type"],
 )
 daily_entity_type_count_metric = OrgAwareGauge(
     "sfmon_bulk_api_daily_entity_operations",
@@ -21,14 +25,18 @@ daily_entity_type_count_metric = OrgAwareGauge(
 )
 hourly_batch_count_metric = OrgAwareGauge(
     "sfmon_bulk_api_hourly_batches",
-    "Count of batches by job_id, user_id, and entity_type",
-    [
-        "job_id",
-        "user_id",
-        "entity_type",
-        "total_records_failed",
-        "total_records_processed",
-    ],
+    "Count of Bulk API batches by user_id and entity_type",
+    ["user_id", "entity_type"],
+)
+hourly_records_processed_metric = OrgAwareGauge(
+    "sfmon_bulk_api_hourly_records_processed",
+    "Bulk API records processed by user_id and entity_type",
+    ["user_id", "entity_type"],
+)
+hourly_records_failed_metric = OrgAwareGauge(
+    "sfmon_bulk_api_hourly_records_failed",
+    "Bulk API records failed by user_id and entity_type",
+    ["user_id", "entity_type"],
 )
 hourly_entity_type_count_metric = OrgAwareGauge(
     "sfmon_bulk_api_hourly_entity_operations",
@@ -39,14 +47,18 @@ hourly_entity_type_count_metric = OrgAwareGauge(
 # Bulk API 2.0
 daily_bulk_api2_batch_count_metric = OrgAwareGauge(
     "sfmon_bulk_api2_daily_batches",
-    "Count of Bulk API 2.0 batches by job_id, user_id, and entity_type",
-    [
-        "job_id",
-        "user_id",
-        "entity_type",
-        "total_records_failed",
-        "total_records_processed",
-    ],
+    "Count of Bulk API 2.0 batches by user_id and entity_type",
+    ["user_id", "entity_type"],
+)
+daily_bulk_api2_records_processed_metric = OrgAwareGauge(
+    "sfmon_bulk_api2_daily_records_processed",
+    "Bulk API 2.0 records processed by user_id and entity_type",
+    ["user_id", "entity_type"],
+)
+daily_bulk_api2_records_failed_metric = OrgAwareGauge(
+    "sfmon_bulk_api2_daily_records_failed",
+    "Bulk API 2.0 records failed by user_id and entity_type",
+    ["user_id", "entity_type"],
 )
 daily_bulk_api2_entity_type_count_metric = OrgAwareGauge(
     "sfmon_bulk_api2_daily_entity_operations",
@@ -55,14 +67,18 @@ daily_bulk_api2_entity_type_count_metric = OrgAwareGauge(
 )
 hourly_bulk_api2_batch_count_metric = OrgAwareGauge(
     "sfmon_bulk_api2_hourly_batches",
-    "Count of Bulk API 2.0 batches by job_id, user_id, and entity_type",
-    [
-        "job_id",
-        "user_id",
-        "entity_type",
-        "total_records_failed",
-        "total_records_processed",
-    ],
+    "Count of Bulk API 2.0 batches by user_id and entity_type",
+    ["user_id", "entity_type"],
+)
+hourly_bulk_api2_records_processed_metric = OrgAwareGauge(
+    "sfmon_bulk_api2_hourly_records_processed",
+    "Bulk API 2.0 records processed by user_id and entity_type",
+    ["user_id", "entity_type"],
+)
+hourly_bulk_api2_records_failed_metric = OrgAwareGauge(
+    "sfmon_bulk_api2_hourly_records_failed",
+    "Bulk API 2.0 records failed by user_id and entity_type",
+    ["user_id", "entity_type"],
 )
 hourly_bulk_api2_entity_type_count_metric = OrgAwareGauge(
     "sfmon_bulk_api2_hourly_entity_operations",
@@ -91,8 +107,13 @@ apt_metric = OrgAwareGauge(
 # Apex Jobs - Async Job Status
 async_job_status_gauge = OrgAwareGauge(
     "sfmon_async_apex_jobs",
-    "Total count of Salesforce Async Jobs by Status",
-    ["status", "method", "job_type", "number_of_errors"],
+    "Count of today's Salesforce async Apex jobs by status, method and job type",
+    ["status", "method", "job_type"],
+)
+async_job_errors_gauge = OrgAwareGauge(
+    "sfmon_async_apex_job_errors",
+    "Sum of NumberOfErrors over today's async Apex jobs by status, method and job type",
+    ["status", "method", "job_type"],
 )
 
 # Apex Jobs - Execution Time
@@ -170,15 +191,28 @@ apex_runtime_gt_5s_percentage = OrgAwareGauge(
 )
 
 # Apex Jobs - Concurrent Errors
-top_apex_concurrent_errors_sorted_by_avg_runtime = OrgAwareGauge(
-    "sfmon_apex_top_long_running_by_avg_run_time",
-    "Top Long Running Requests by Average Runtime with Runtime > threshold",
-    ["entry_point", "count", "avg_exec_time", "avg_db_time"],
+# One series per entry point among the top 5 by average run time and the top 5
+# by request count, so at most 10. The averages used to be labels, which started
+# a new series whenever they changed.
+long_running_requests_gauge = OrgAwareGauge(
+    "sfmon_apex_long_running_requests",
+    "Long-running Apex requests (run time > LONG_RUNNING_APEX_MS) by entry point",
+    ["entry_point"],
 )
-top_apex_concurrent_errors_sorted_by_count = OrgAwareGauge(
-    "sfmon_apex_top_long_running_by_count",
-    "Top Long Running Requests by Count with Runtime > threshold",
-    ["entry_point", "avg_run_time", "avg_exec_time", "avg_db_time"],
+long_running_avg_run_time_gauge = OrgAwareGauge(
+    "sfmon_apex_long_running_avg_run_time_milliseconds",
+    "Average run time of long-running Apex requests by entry point",
+    ["entry_point"],
+)
+long_running_avg_exec_time_gauge = OrgAwareGauge(
+    "sfmon_apex_long_running_avg_exec_time_milliseconds",
+    "Average execution time of long-running Apex requests by entry point",
+    ["entry_point"],
+)
+long_running_avg_db_time_gauge = OrgAwareGauge(
+    "sfmon_apex_long_running_avg_db_time",
+    "Average database time (DB_TOTAL_TIME) of long-running Apex requests by entry point",
+    ["entry_point"],
 )
 concurrent_errors_count_gauge = OrgAwareGauge(
     "sfmon_apex_concurrent_long_running_errors",
@@ -187,17 +221,11 @@ concurrent_errors_count_gauge = OrgAwareGauge(
 )
 
 # Apex Jobs - Exceptions
-apex_exception_details_gauge = OrgAwareGauge(
-    "sfmon_apex_exception_details",
-    "Details of each Apex exception",
-    [
-        "request_id",
-        "exception_category",
-        "timestamp",
-        "exception_type",
-        "exception_message",
-        "stack_trace",
-    ],
+apex_exceptions_gauge = OrgAwareGauge(
+    "sfmon_apex_exceptions",
+    "Apex unexpected exceptions in the latest hourly log by category, type and kind "
+    "(cpu_timeout, row_lock or other)",
+    ["exception_category", "exception_type", "exception_kind"],
 )
 apex_exception_category_count_gauge = OrgAwareGauge(
     "sfmon_apex_exceptions_by_category",
@@ -207,5 +235,7 @@ apex_exception_category_count_gauge = OrgAwareGauge(
 
 # Apex Flex Queue
 apex_flex_queue = OrgAwareGauge(
-    "sfmon_apex_flex_queue_jobs", "Jobs in holding status flex queue", ["id", "apex_class_id"]
+    "sfmon_apex_flex_queue_jobs",
+    "Jobs holding in the Apex flex queue by Apex class",
+    ["apex_class_id"],
 )

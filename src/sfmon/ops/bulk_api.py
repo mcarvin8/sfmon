@@ -7,7 +7,7 @@ success/failure rates for both daily and hourly intervals to identify bulk data 
 patterns and potential issues.
 
 Key Metrics:
-    - Batch counts per job, user, and entity type
+    - Batch and record counts per user and entity type
     - Total records processed and failed per batch
     - Entity type operation counts (insert, update, delete, etc.)
     - User-level bulk API activity tracking
@@ -37,11 +37,19 @@ from .gauges import (
     daily_batch_count_metric,
     daily_bulk_api2_batch_count_metric,
     daily_bulk_api2_entity_type_count_metric,
+    daily_bulk_api2_records_failed_metric,
+    daily_bulk_api2_records_processed_metric,
     daily_entity_type_count_metric,
+    daily_records_failed_metric,
+    daily_records_processed_metric,
     hourly_batch_count_metric,
     hourly_bulk_api2_batch_count_metric,
     hourly_bulk_api2_entity_type_count_metric,
+    hourly_bulk_api2_records_failed_metric,
+    hourly_bulk_api2_records_processed_metric,
     hourly_entity_type_count_metric,
+    hourly_records_failed_metric,
+    hourly_records_processed_metric,
 )
 
 # BulkAPI (1.0) CSV uses ROWS_PROCESSED / NUMBER_FAILURES. BulkAPI2 column names vary by
@@ -100,6 +108,8 @@ def daily_analyse_bulk_api(sf):
         interval="Daily",
         batch_metric=daily_batch_count_metric,
         entity_metric=daily_entity_type_count_metric,
+        processed_metric=daily_records_processed_metric,
+        failed_metric=daily_records_failed_metric,
         log_label="Bulk API 1.0",
     )
     _run_bulk_log_analysis(
@@ -108,6 +118,8 @@ def daily_analyse_bulk_api(sf):
         interval="Daily",
         batch_metric=daily_bulk_api2_batch_count_metric,
         entity_metric=daily_bulk_api2_entity_type_count_metric,
+        processed_metric=daily_bulk_api2_records_processed_metric,
+        failed_metric=daily_bulk_api2_records_failed_metric,
         log_label="Bulk API 2.0",
     )
 
@@ -122,6 +134,8 @@ def hourly_analyse_bulk_api(sf):
         interval="Hourly",
         batch_metric=hourly_batch_count_metric,
         entity_metric=hourly_entity_type_count_metric,
+        processed_metric=hourly_records_processed_metric,
+        failed_metric=hourly_records_failed_metric,
         log_label="Bulk API 1.0",
     )
     _run_bulk_log_analysis(
@@ -130,11 +144,22 @@ def hourly_analyse_bulk_api(sf):
         interval="Hourly",
         batch_metric=hourly_bulk_api2_batch_count_metric,
         entity_metric=hourly_bulk_api2_entity_type_count_metric,
+        processed_metric=hourly_bulk_api2_records_processed_metric,
+        failed_metric=hourly_bulk_api2_records_failed_metric,
         log_label="Bulk API 2.0",
     )
 
 
-def _run_bulk_log_analysis(sf, event_type, interval, batch_metric, entity_metric, log_label):
+def _run_bulk_log_analysis(
+    sf,
+    event_type,
+    interval,
+    batch_metric,
+    entity_metric,
+    log_label,
+    processed_metric=None,
+    failed_metric=None,
+):
     """
     Fetch the latest EventLogFile for an event type and interval, then emit metrics.
     """
@@ -157,6 +182,8 @@ def _run_bulk_log_analysis(sf, event_type, interval, batch_metric, entity_metric
             bulk_api_logs,
             batch_metric=batch_metric,
             entity_metric=entity_metric,
+            processed_metric=processed_metric,
+            failed_metric=failed_metric,
             event_type=event_type,
             processed_keys=_PROCESSED_FIELD_KEYS[event_type],
             failed_keys=_FAILED_FIELD_KEYS[event_type],
@@ -179,6 +206,8 @@ def process_bulk_api_logs(
     processed_keys=("ROWS_PROCESSED",),
     failed_keys=("NUMBER_FAILURES",),
     declared_log_field_names=None,
+    processed_metric=None,
+    failed_metric=None,
 ):
     """
     Common logic to process bulk API logs and update CloudWatch metrics.
@@ -191,6 +220,8 @@ def process_bulk_api_logs(
         processed_keys: CSV column names to try in order for successful row counts (BulkAPI).
         failed_keys: CSV column names to try in order for failure counts (BulkAPI).
         declared_log_field_names: EventLogFile.LogFileFieldNames (for diagnostics).
+        processed_metric: Prometheus gauge for records processed per (user_id, entity_type).
+        failed_metric: Prometheus gauge for records failed per (user_id, entity_type).
     """
     if bulk_api_logs is None:
         return
@@ -200,8 +231,9 @@ def process_bulk_api_logs(
     total_records_processed = defaultdict(int)
     entity_type_counts = defaultdict(int)
 
-    batch_metric.clear()
-    entity_metric.clear()
+    for metric in (batch_metric, entity_metric, processed_metric, failed_metric):
+        if metric is not None:
+            metric.clear()
 
     processed_col = None
     failed_col = None
@@ -255,7 +287,6 @@ def process_bulk_api_logs(
         if event_type != "BulkAPI2" and not is_valid_entity(row):
             continue
 
-        job_id = row.get("JOB_ID")
         user_id = row.get("USER_ID")
         entity_type = row.get("ENTITY_TYPE")
         operation_type = row.get("OPERATION_TYPE")
@@ -266,9 +297,9 @@ def process_bulk_api_logs(
             rows_processed = int_from_row(row, processed_keys)
             number_failures = int_from_row(row, failed_keys)
 
-        batch_counts[(job_id, user_id, entity_type)] += 1
-        total_records_failed[(job_id, user_id, entity_type)] += number_failures
-        total_records_processed[(job_id, user_id, entity_type)] += rows_processed
+        batch_counts[(user_id, entity_type)] += 1
+        total_records_failed[(user_id, entity_type)] += number_failures
+        total_records_processed[(user_id, entity_type)] += rows_processed
         entity_type_counts[(user_id, operation_type, entity_type)] += 1
 
     if (
@@ -287,7 +318,14 @@ def process_bulk_api_logs(
             declared_log_field_names,
         )
 
-    report_batch_counts(batch_counts, total_records_failed, total_records_processed, batch_metric)
+    report_batch_counts(
+        batch_counts,
+        total_records_failed,
+        total_records_processed,
+        batch_metric,
+        failed_metric=failed_metric,
+        processed_metric=processed_metric,
+    )
     report_entity_counts(entity_type_counts, entity_metric)
 
 
@@ -452,25 +490,32 @@ def int_from_row(row, keys):
     return 0
 
 
-def report_batch_counts(batch_counts, failed_counts, processed_counts, metric):
+def report_batch_counts(
+    batch_counts, failed_counts, processed_counts, metric, failed_metric=None, processed_metric=None
+):
     """
     Report batch-level bulk API metrics.
 
+    Job IDs and record counts are not labels: each job, and each change in a
+    count, would start a new series. Counts are summed per (user_id, entity_type).
+
     Args:
-        batch_counts (dict): Batch counts per (job_id, user_id, entity_type).
-        failed_counts (dict): Total failures per batch key.
-        processed_counts (dict): Total records processed per batch key.
-        metric: Prometheus gauge metric to update.
+        batch_counts (dict): Batch counts per (user_id, entity_type).
+        failed_counts (dict): Total failures per key.
+        processed_counts (dict): Total records processed per key.
+        metric: Prometheus gauge for batch counts.
+        failed_metric: Prometheus gauge for failed records, or None.
+        processed_metric: Prometheus gauge for processed records, or None.
     """
     for key, count in batch_counts.items():
-        job_id, user_id, entity_type = key
-        metric.labels(
-            job_id=job_id,
-            user_id=user_id,
-            entity_type=entity_type,
-            total_records_failed=failed_counts[key],
-            total_records_processed=processed_counts[key],
-        ).set(count)
+        user_id, entity_type = key
+        metric.labels(user_id=user_id, entity_type=entity_type).set(count)
+        if failed_metric is not None:
+            failed_metric.labels(user_id=user_id, entity_type=entity_type).set(failed_counts[key])
+        if processed_metric is not None:
+            processed_metric.labels(user_id=user_id, entity_type=entity_type).set(
+                processed_counts[key]
+            )
 
 
 def report_entity_counts(entity_type_counts, metric):

@@ -12,6 +12,7 @@ Functions:
     - get_event_log_file: Downloads an EventLogFile's CSV, re-authenticating on 401
     - call_api: Runs any other Salesforce API call (e.g. sf.limits()) with the
       same re-authentication and error handling as queries
+    - sf_timestamp_seconds: Parses a Salesforce date or datetime field to Unix seconds
 
 Features:
     - Automatic pagination for large result sets
@@ -20,6 +21,8 @@ Features:
     - Graceful failure with empty list returns
     - Detailed error logging for debugging
 """
+
+from datetime import UTC, datetime
 
 import requests
 from simple_salesforce.exceptions import (
@@ -32,6 +35,25 @@ from .constants import QUERY_TIMEOUT_SECONDS, REQUESTS_TIMEOUT_SECONDS
 from .logger import logger
 from .org_gauge import get_current_org
 from .self_metrics import record_query_error
+
+
+def sf_timestamp_seconds(value):
+    """
+    Parse a Salesforce datetime (2026-12-28T05:55:00.000+0000) or date
+    (2026-12-28, read as midnight UTC) to Unix seconds. None for a blank or
+    unparseable value.
+    """
+    if not value or not isinstance(value, str):
+        return None
+    for fmt in ("%Y-%m-%dT%H:%M:%S.%f%z", "%Y-%m-%dT%H:%M:%S%z"):
+        try:
+            return datetime.strptime(value, fmt).timestamp()
+        except ValueError:
+            pass
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").replace(tzinfo=UTC).timestamp()
+    except ValueError:
+        return None
 
 
 def _reconnect_current_org(sf):

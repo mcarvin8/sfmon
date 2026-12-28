@@ -31,8 +31,64 @@ class TestAsyncApexJobStatus:
             patch("sfmon.ops.apex_jobs.async_job_status_gauge", mock_gauge),
         ):
             async_apex_job_status(mock_sf)
-        # 2 unique (status, method, job_type, errors) combos
+        # 2 unique (status, method, job_type) combos
         assert mock_gauge.labels.call_count == 2
+
+    def test_errors_are_a_gauge_not_a_label(self, mock_sf):
+        """NumberOfErrors used to be a label, so every new error count started a
+        new series. Jobs now group by status, method and job type only."""
+        from sfmon.ops.apex_jobs import async_apex_job_status
+
+        records = [
+            {
+                "Status": "Completed",
+                "JobType": "BatchApex",
+                "MethodName": "run",
+                "NumberOfErrors": 0,
+            },
+            {
+                "Status": "Completed",
+                "JobType": "BatchApex",
+                "MethodName": "run",
+                "NumberOfErrors": 3,
+            },
+            {
+                "Status": "Completed",
+                "JobType": "BatchApex",
+                "MethodName": "run",
+                "NumberOfErrors": 4,
+            },
+            {
+                "Status": "Failed",
+                "JobType": "Queueable",
+                "MethodName": None,
+                "NumberOfErrors": None,
+            },
+        ]
+        mock_jobs = MagicMock()
+        mock_errors = MagicMock()
+        with (
+            patch("sfmon.ops.apex_jobs.query_records_all", return_value=records),
+            patch("sfmon.ops.apex_jobs.async_job_status_gauge", mock_jobs),
+            patch("sfmon.ops.apex_jobs.async_job_errors_gauge", mock_errors),
+        ):
+            async_apex_job_status(mock_sf)
+
+        def values(mock):
+            return {
+                tuple(sorted(c.kwargs.items())): v.args[0]
+                for c, v in zip(
+                    mock.labels.call_args_list,
+                    mock.labels.return_value.set.call_args_list,
+                    strict=True,
+                )
+            }
+
+        completed = (("job_type", "BatchApex"), ("method", "run"), ("status", "Completed"))
+        failed = (("job_type", "Queueable"), ("method", None), ("status", "Failed"))
+        assert values(mock_jobs) == {completed: 3, failed: 1}
+        assert values(mock_errors) == {completed: 7, failed: 0}
+        mock_errors.clear.assert_called_once()
 
     def test_sets_count_per_unique_key(self, mock_sf):
         from sfmon.ops.apex_jobs import async_apex_job_status
@@ -117,95 +173,154 @@ class TestMonitorApexExecutionTime:
 
 
 class TestExposeApexExceptionMetrics:
-    def _make_exception_row(self, category="ApexException"):
+    def _make_exception_row(
+        self,
+        category="ApexException",
+        exception_type="System.NullPointerException",
+        message="Attempt to de-reference a null object",
+    ):
         return {
             "EXCEPTION_CATEGORY": category,
             "REQUEST_ID": "req-001",
-            "EXCEPTION_TYPE": "System.NullPointerException",
-            "EXCEPTION_MESSAGE": "Attempt to de-reference a null object",
+            "EXCEPTION_TYPE": exception_type,
+            "EXCEPTION_MESSAGE": message,
             "STACK_TRACE": "Class.run: line 42",
             "TIMESTAMP_DERIVED": "2024-01-15T10:00:00.000Z",
         }
 
-    def test_exposes_exception_detail_metric(self, mock_sf):
+    def _run(self, mock_sf, logs):
         from sfmon.ops.apex_jobs import expose_apex_exception_metrics
 
-        logs = [self._make_exception_row()]
-        mock_detail = MagicMock()
+        mock_exceptions = MagicMock()
         mock_category = MagicMock()
         with (
-            patch("sfmon.ops.apex_jobs.parse_logs", return_value=iter(logs)),
-            patch("sfmon.ops.apex_jobs.apex_exception_details_gauge", mock_detail),
+            patch("sfmon.ops.apex_jobs.parse_logs", return_value=logs),
+            patch("sfmon.ops.apex_jobs.apex_exceptions_gauge", mock_exceptions),
             patch("sfmon.ops.apex_jobs.apex_exception_category_count_gauge", mock_category),
         ):
             expose_apex_exception_metrics(mock_sf)
-        mock_detail.labels.assert_called_once()
-        mock_detail.labels().set.assert_called_once_with(1)
+        return mock_exceptions, mock_category
+
+    def test_counts_exceptions_by_category_type_and_kind(self, mock_sf):
+        logs = [
+            self._make_exception_row(),
+            self._make_exception_row(),
+            self._make_exception_row(
+                exception_type="System.LimitException",
+                message="Apex CPU time limit exceeded",
+            ),
+            self._make_exception_row(
+                exception_type="System.DmlException",
+                message="Update failed. UNABLE_TO_LOCK_ROW, unable to obtain exclusive access",
+            ),
+        ]
+        mock_exceptions, _ = self._run(mock_sf, iter(logs))
+        calls = {tuple(sorted(c.kwargs.items())): c for c in mock_exceptions.labels.call_args_list}
+        assert set(calls) == {
+            (
+                ("exception_category", "ApexException"),
+                ("exception_kind", "other"),
+                ("exception_type", "System.NullPointerException"),
+            ),
+            (
+                ("exception_category", "ApexException"),
+                ("exception_kind", "cpu_timeout"),
+                ("exception_type", "System.LimitException"),
+            ),
+            (
+                ("exception_category", "ApexException"),
+                ("exception_kind", "row_lock"),
+                ("exception_type", "System.DmlException"),
+            ),
+        }
+        set_values = sorted(
+            c.args[0] for c in mock_exceptions.labels.return_value.set.call_args_list
+        )
+        assert set_values == [1, 1, 2]
+
+    def test_no_message_stack_trace_or_request_id_labels(self, mock_sf):
+        mock_exceptions, _ = self._run(mock_sf, iter([self._make_exception_row()]))
+        labels = mock_exceptions.labels.call_args.kwargs
+        assert set(labels) == {"exception_category", "exception_type", "exception_kind"}
 
     def test_counts_exception_categories(self, mock_sf):
-        from sfmon.ops.apex_jobs import expose_apex_exception_metrics
-
         logs = [
             self._make_exception_row("ApexException"),
             self._make_exception_row("ApexException"),
             self._make_exception_row("DatabaseError"),
         ]
-        mock_detail = MagicMock()
-        mock_category = MagicMock()
-        with (
-            patch("sfmon.ops.apex_jobs.parse_logs", return_value=iter(logs)),
-            patch("sfmon.ops.apex_jobs.apex_exception_details_gauge", mock_detail),
-            patch("sfmon.ops.apex_jobs.apex_exception_category_count_gauge", mock_category),
-        ):
-            expose_apex_exception_metrics(mock_sf)
+        _, mock_category = self._run(mock_sf, iter(logs))
         assert mock_category.labels.call_count == 2
 
     def test_handles_empty_logs(self, mock_sf):
-        from sfmon.ops.apex_jobs import expose_apex_exception_metrics
-
-        mock_detail = MagicMock()
-        mock_category = MagicMock()
-        with (
-            patch("sfmon.ops.apex_jobs.parse_logs", return_value=iter([])),
-            patch("sfmon.ops.apex_jobs.apex_exception_details_gauge", mock_detail),
-            patch("sfmon.ops.apex_jobs.apex_exception_category_count_gauge", mock_category),
-        ):
-            expose_apex_exception_metrics(mock_sf)
-        mock_detail.labels.assert_not_called()
+        mock_exceptions, mock_category = self._run(mock_sf, iter([]))
+        mock_exceptions.labels.assert_not_called()
+        mock_exceptions.clear.assert_called_once()
+        mock_category.labels.assert_not_called()
 
     def test_handles_no_log_file(self, mock_sf):
         """parse_logs returns None when the org has no ApexUnexpectedException log."""
-        from sfmon.ops.apex_jobs import expose_apex_exception_metrics
-
-        mock_detail = MagicMock()
-        mock_category = MagicMock()
-        with (
-            patch("sfmon.ops.apex_jobs.parse_logs", return_value=None),
-            patch("sfmon.ops.apex_jobs.apex_exception_details_gauge", mock_detail),
-            patch("sfmon.ops.apex_jobs.apex_exception_category_count_gauge", mock_category),
-        ):
-            expose_apex_exception_metrics(mock_sf)
-        mock_detail.labels.assert_not_called()
+        mock_exceptions, mock_category = self._run(mock_sf, None)
+        mock_exceptions.labels.assert_not_called()
         mock_category.labels.assert_not_called()
 
     def test_handles_missing_key_gracefully(self, mock_sf):
-        from sfmon.ops.apex_jobs import expose_apex_exception_metrics
-
-        # Row missing required keys should not crash
-        logs = [{"EXCEPTION_CATEGORY": "ApexException"}]
-        mock_detail = MagicMock()
-        mock_category = MagicMock()
-        with (
-            patch("sfmon.ops.apex_jobs.parse_logs", return_value=iter(logs)),
-            patch("sfmon.ops.apex_jobs.apex_exception_details_gauge", mock_detail),
-            patch("sfmon.ops.apex_jobs.apex_exception_category_count_gauge", mock_category),
-        ):
-            expose_apex_exception_metrics(mock_sf)  # Should not raise
+        # Row missing required keys should not crash, and is skipped
+        mock_exceptions, _ = self._run(mock_sf, iter([{"EXCEPTION_CATEGORY": "ApexException"}]))
+        mock_exceptions.labels.assert_not_called()
 
 
-class TestExposeConcurrentErrorsByAvgRuntime:
-    def _make_df(self):
-        return pd.DataFrame(
+@pytest.mark.parametrize(
+    ("message", "kind"),
+    [
+        ("Apex CPU time limit exceeded", "cpu_timeout"),
+        ("Update failed. first error: UNABLE_TO_LOCK_ROW, unable to obtain", "row_lock"),
+        ("Attempt to de-reference a null object", "other"),
+        ("", "other"),
+        (None, "other"),
+    ],
+)
+def test_exception_kind(message, kind):
+    from sfmon.ops.apex_jobs import exception_kind
+
+    assert exception_kind(message) == kind
+
+
+class TestExposeLongRunningRequestMetrics:
+    GAUGES = (
+        "long_running_requests_gauge",
+        "long_running_avg_run_time_gauge",
+        "long_running_avg_exec_time_gauge",
+        "long_running_avg_db_time_gauge",
+    )
+
+    def _run(self, df):
+        from sfmon.ops.apex_jobs import expose_long_running_request_metrics
+
+        mocks = {name: MagicMock() for name in self.GAUGES}
+        patches = [patch(f"sfmon.ops.apex_jobs.{name}", m) for name, m in mocks.items()]
+        for p in patches:
+            p.start()
+        try:
+            expose_long_running_request_metrics(df)
+        finally:
+            for p in patches:
+                p.stop()
+        return mocks
+
+    @staticmethod
+    def _values(mock):
+        return {
+            c.kwargs["entry_point"]: v.args[0]
+            for c, v in zip(
+                mock.labels.call_args_list,
+                mock.labels.return_value.set.call_args_list,
+                strict=True,
+            )
+        }
+
+    def test_sets_count_and_averages_per_entry_point(self):
+        df = pd.DataFrame(
             {
                 "ENTRY_POINT": ["EP1", "EP1", "EP2"],
                 "RUN_TIME": [6000.0, 7000.0, 8000.0],
@@ -213,74 +328,77 @@ class TestExposeConcurrentErrorsByAvgRuntime:
                 "DB_TOTAL_TIME": [50.0, 60.0, 70.0],
             }
         )
+        mocks = self._run(df)
+        assert self._values(mocks["long_running_requests_gauge"]) == {"EP1": 2, "EP2": 1}
+        assert self._values(mocks["long_running_avg_run_time_gauge"]) == {
+            "EP1": 6500.0,
+            "EP2": 8000.0,
+        }
+        assert self._values(mocks["long_running_avg_exec_time_gauge"]) == {
+            "EP1": 150.0,
+            "EP2": 300.0,
+        }
+        assert self._values(mocks["long_running_avg_db_time_gauge"]) == {"EP1": 55.0, "EP2": 70.0}
 
-    def test_emits_gauge_per_entry_point(self):
-        from sfmon.ops.apex_jobs import expose_concurrent_errors_metrics_sorted_by_average_runtime
-
-        mock_gauge = MagicMock()
-        with patch(
-            "sfmon.ops.apex_jobs.top_apex_concurrent_errors_sorted_by_avg_runtime", mock_gauge
-        ):
-            expose_concurrent_errors_metrics_sorted_by_average_runtime(self._make_df())
-        assert mock_gauge.labels.call_count == 2
-
-    def test_handles_empty_dataframe(self):
-        from sfmon.ops.apex_jobs import expose_concurrent_errors_metrics_sorted_by_average_runtime
-
-        df = pd.DataFrame(columns=["ENTRY_POINT", "RUN_TIME", "EXEC_TIME", "DB_TOTAL_TIME"])
-        mock_gauge = MagicMock()
-        with patch(
-            "sfmon.ops.apex_jobs.top_apex_concurrent_errors_sorted_by_avg_runtime", mock_gauge
-        ):
-            expose_concurrent_errors_metrics_sorted_by_average_runtime(df)
-        mock_gauge.labels.assert_not_called()
-
-    def test_caps_at_top_5(self):
-        from sfmon.ops.apex_jobs import expose_concurrent_errors_metrics_sorted_by_average_runtime
-
+    def test_only_entry_point_labels(self):
         df = pd.DataFrame(
             {
-                "ENTRY_POINT": [f"EP{i}" for i in range(10)],
-                "RUN_TIME": [float(i * 1000) for i in range(10)],
-                "EXEC_TIME": [100.0] * 10,
-                "DB_TOTAL_TIME": [50.0] * 10,
+                "ENTRY_POINT": ["EP1"],
+                "RUN_TIME": [6000.0],
+                "EXEC_TIME": [100.0],
+                "DB_TOTAL_TIME": [50.0],
             }
         )
-        mock_gauge = MagicMock()
-        with patch(
-            "sfmon.ops.apex_jobs.top_apex_concurrent_errors_sorted_by_avg_runtime", mock_gauge
-        ):
-            expose_concurrent_errors_metrics_sorted_by_average_runtime(df)
-        assert mock_gauge.labels.call_count <= 5
+        mocks = self._run(df)
+        for mock in mocks.values():
+            assert mock.labels.call_args.kwargs == {"entry_point": "EP1"}
 
-
-class TestExposeConcurrentErrorsByCount:
-    def _make_df(self):
-        return pd.DataFrame(
+    def test_keeps_union_of_top_5_by_average_and_by_count(self):
+        # EP0..EP4 are the slowest on average (one request each); EP5..EP9 are
+        # faster but have the most requests. EP10 is neither and is dropped.
+        entry_points, run_times = [], []
+        for i in range(5):
+            entry_points.append(f"EP{i}")
+            run_times.append(50000.0 + i)
+        for i in range(5, 10):
+            entry_points += [f"EP{i}"] * 3
+            run_times += [6000.0] * 3
+        entry_points.append("EP10")
+        run_times.append(5500.0)
+        df = pd.DataFrame(
             {
-                "ENTRY_POINT": ["EP1", "EP1", "EP1", "EP2"],
-                "RUN_TIME": [6000.0, 7000.0, 8000.0, 9000.0],
-                "EXEC_TIME": [100.0, 200.0, 300.0, 400.0],
-                "DB_TOTAL_TIME": [50.0, 60.0, 70.0, 80.0],
+                "ENTRY_POINT": entry_points,
+                "RUN_TIME": run_times,
+                "EXEC_TIME": [1.0] * len(run_times),
+                "DB_TOTAL_TIME": [1.0] * len(run_times),
             }
         )
-
-    def test_emits_gauge_per_entry_point(self):
-        from sfmon.ops.apex_jobs import expose_concurrent_errors_metrics_sorted_by_request_count
-
-        mock_gauge = MagicMock()
-        with patch("sfmon.ops.apex_jobs.top_apex_concurrent_errors_sorted_by_count", mock_gauge):
-            expose_concurrent_errors_metrics_sorted_by_request_count(self._make_df())
-        assert mock_gauge.labels.call_count == 2
+        mocks = self._run(df)
+        assert set(self._values(mocks["long_running_requests_gauge"])) == {
+            f"EP{i}" for i in range(10)
+        }
 
     def test_handles_empty_dataframe(self):
-        from sfmon.ops.apex_jobs import expose_concurrent_errors_metrics_sorted_by_request_count
-
         df = pd.DataFrame(columns=["ENTRY_POINT", "RUN_TIME", "EXEC_TIME", "DB_TOTAL_TIME"])
+        mocks = self._run(df)
+        for mock in mocks.values():
+            mock.labels.assert_not_called()
+
+    def test_handles_key_error(self):
+        df = pd.DataFrame({"ENTRY_POINT": ["EP1"], "MISSING": [1.0]})
+        mocks = self._run(df)  # Should not raise
+        mocks["long_running_requests_gauge"].labels.assert_not_called()
+
+    def test_handles_exception(self):
+        from sfmon.ops.apex_jobs import expose_long_running_request_metrics
+
+        df = pd.DataFrame(
+            {"ENTRY_POINT": ["EP1"], "RUN_TIME": [1.0], "EXEC_TIME": [0.5], "DB_TOTAL_TIME": [0.2]}
+        )
         mock_gauge = MagicMock()
-        with patch("sfmon.ops.apex_jobs.top_apex_concurrent_errors_sorted_by_count", mock_gauge):
-            expose_concurrent_errors_metrics_sorted_by_request_count(df)
-        mock_gauge.labels.assert_not_called()
+        mock_gauge.labels.side_effect = RuntimeError("gauge error")
+        with patch("sfmon.ops.apex_jobs.long_running_requests_gauge", mock_gauge):
+            expose_long_running_request_metrics(df)  # Should not raise
 
 
 class TestConcurrentApexErrors:
@@ -323,16 +441,25 @@ class TestConcurrentApexErrors:
         logs = self._make_logs()
         with (
             patch("sfmon.ops.apex_jobs.parse_logs", return_value=iter(logs)),
-            patch(
-                "sfmon.ops.apex_jobs.expose_concurrent_errors_metrics_sorted_by_average_runtime"
-            ) as m_avg,
-            patch(
-                "sfmon.ops.apex_jobs.expose_concurrent_errors_metrics_sorted_by_request_count"
-            ) as m_cnt,
+            patch("sfmon.ops.apex_jobs.expose_long_running_request_metrics") as m_expose,
         ):
             concurrent_apex_errors(mock_sf)
-        m_avg.assert_called_once()
-        m_cnt.assert_called_once()
+        m_expose.assert_called_once()
+        # Only the long-running EP1 request is passed on
+        assert list(m_expose.call_args.args[0]["ENTRY_POINT"]) == ["EP1"]
+
+    def test_clears_gauges_even_without_long_running_requests(self, mock_sf):
+        """A quiet hour must not leave the previous hour's entry points behind."""
+        from sfmon.ops.apex_jobs import concurrent_apex_errors
+
+        logs = [self._make_logs()[1]]
+        mock_gauge = MagicMock()
+        with (
+            patch("sfmon.ops.apex_jobs.parse_logs", return_value=iter(logs)),
+            patch("sfmon.ops.apex_jobs.long_running_requests_gauge", mock_gauge),
+        ):
+            concurrent_apex_errors(mock_sf)
+        mock_gauge.clear.assert_called_once()
 
     def test_handles_none_logs(self, mock_sf):
         from sfmon.ops.apex_jobs import concurrent_apex_errors
@@ -477,145 +604,36 @@ class TestAsyncApexExecutionSummary:
 class TestExposeApexExceptionMetricsExceptions:
     """Tests for exception branches in expose_apex_exception_metrics."""
 
-    def test_handles_key_error_in_row(self, mock_sf):
+    def _run(self, mock_sf, logs, mock_exceptions=None, mock_category=None):
         from sfmon.ops.apex_jobs import expose_apex_exception_metrics
 
-        # Row missing required keys → KeyError
-        logs = [{"EXCEPTION_CATEGORY": "ApexException"}]
-        mock_detail = MagicMock()
-        mock_detail.labels.side_effect = KeyError("EXCEPTION_TYPE")
-        mock_category = MagicMock()
         with (
             patch("sfmon.ops.apex_jobs.parse_logs", return_value=iter(logs)),
-            patch("sfmon.ops.apex_jobs.apex_exception_details_gauge", mock_detail),
-            patch("sfmon.ops.apex_jobs.apex_exception_category_count_gauge", mock_category),
+            patch("sfmon.ops.apex_jobs.apex_exceptions_gauge", mock_exceptions or MagicMock()),
+            patch(
+                "sfmon.ops.apex_jobs.apex_exception_category_count_gauge",
+                mock_category or MagicMock(),
+            ),
         ):
             expose_apex_exception_metrics(mock_sf)  # Should not raise
-
-    def test_handles_category_count_exception(self, mock_sf):
-        from sfmon.ops.apex_jobs import expose_apex_exception_metrics
-
-        logs = [
-            {
-                "EXCEPTION_CATEGORY": "ApexException",
-                "REQUEST_ID": "r1",
-                "EXCEPTION_TYPE": "System.NullPointerException",
-                "EXCEPTION_MESSAGE": "msg",
-                "STACK_TRACE": "trace",
-                "TIMESTAMP_DERIVED": "2024-01-15T10:00:00Z",
-            }
-        ]
-        mock_detail = MagicMock()
-        mock_category = MagicMock()
-        mock_category.labels.side_effect = RuntimeError("gauge error")
-        with (
-            patch("sfmon.ops.apex_jobs.parse_logs", return_value=iter(logs)),
-            patch("sfmon.ops.apex_jobs.apex_exception_details_gauge", mock_detail),
-            patch("sfmon.ops.apex_jobs.apex_exception_category_count_gauge", mock_category),
-        ):
-            expose_apex_exception_metrics(mock_sf)  # Should not raise
-
-
-class TestExposeConcurrentErrorsExceptions:
-    """Tests for KeyError branches in concurrent error gauge functions."""
-
-    def test_avg_runtime_handles_key_error(self):
-        import pandas as pd
-
-        from sfmon.ops.apex_jobs import expose_concurrent_errors_metrics_sorted_by_average_runtime
-
-        # Pass DataFrame missing required column
-        df = pd.DataFrame({"ENTRY_POINT": ["EP1"], "MISSING": [1.0]})
-        mock_gauge = MagicMock()
-        with patch(
-            "sfmon.ops.apex_jobs.top_apex_concurrent_errors_sorted_by_avg_runtime", mock_gauge
-        ):
-            expose_concurrent_errors_metrics_sorted_by_average_runtime(df)  # Should not raise
-
-    def test_request_count_handles_key_error(self):
-        import pandas as pd
-
-        from sfmon.ops.apex_jobs import expose_concurrent_errors_metrics_sorted_by_request_count
-
-        df = pd.DataFrame({"ENTRY_POINT": ["EP1"], "MISSING": [1.0]})
-        mock_gauge = MagicMock()
-        with patch("sfmon.ops.apex_jobs.top_apex_concurrent_errors_sorted_by_count", mock_gauge):
-            expose_concurrent_errors_metrics_sorted_by_request_count(df)  # Should not raise
-
-    def test_avg_runtime_handles_exception(self):
-        import pandas as pd
-
-        from sfmon.ops.apex_jobs import expose_concurrent_errors_metrics_sorted_by_average_runtime
-
-        df = pd.DataFrame(
-            {"ENTRY_POINT": ["EP1"], "RUN_TIME": [1.0], "EXEC_TIME": [0.5], "DB_TOTAL_TIME": [0.2]}
-        )
-        mock_gauge = MagicMock()
-        mock_gauge.clear.side_effect = RuntimeError("gauge error")
-        with patch(
-            "sfmon.ops.apex_jobs.top_apex_concurrent_errors_sorted_by_avg_runtime", mock_gauge
-        ):
-            expose_concurrent_errors_metrics_sorted_by_average_runtime(df)  # Should not raise
-
-    def test_request_count_handles_exception(self):
-        import pandas as pd
-
-        from sfmon.ops.apex_jobs import expose_concurrent_errors_metrics_sorted_by_request_count
-
-        df = pd.DataFrame(
-            {"ENTRY_POINT": ["EP1"], "RUN_TIME": [1.0], "EXEC_TIME": [0.5], "DB_TOTAL_TIME": [0.2]}
-        )
-        mock_gauge = MagicMock()
-        mock_gauge.clear.side_effect = RuntimeError("gauge error")
-        with patch("sfmon.ops.apex_jobs.top_apex_concurrent_errors_sorted_by_count", mock_gauge):
-            expose_concurrent_errors_metrics_sorted_by_request_count(df)  # Should not raise
-
-
-class TestExposeApexExceptionMetricsTypeAndGenericErrors:
-    """Tests for TypeError and generic Exception branches in expose_apex_exception_metrics."""
 
     def test_handles_type_error_in_row(self, mock_sf):
-        from sfmon.ops.apex_jobs import expose_apex_exception_metrics
-
-        logs = [
-            {
-                "EXCEPTION_CATEGORY": "ApexException",
-                "REQUEST_ID": "r1",
-                "EXCEPTION_TYPE": "NullPointerException",
-                "EXCEPTION_MESSAGE": "msg",
-                "STACK_TRACE": "trace",
-                "TIMESTAMP_DERIVED": "2024-01-15",
-            }
-        ]
-        mock_detail = MagicMock()
-        mock_detail.labels.side_effect = TypeError("bad type")
-        mock_category = MagicMock()
-        with (
-            patch("sfmon.ops.apex_jobs.parse_logs", return_value=iter(logs)),
-            patch("sfmon.ops.apex_jobs.apex_exception_details_gauge", mock_detail),
-            patch("sfmon.ops.apex_jobs.apex_exception_category_count_gauge", mock_category),
-        ):
-            expose_apex_exception_metrics(mock_sf)  # Should not raise
+        # A row that is not a mapping raises TypeError on lookup
+        self._run(mock_sf, [None])
 
     def test_handles_generic_exception_in_row(self, mock_sf):
-        from sfmon.ops.apex_jobs import expose_apex_exception_metrics
+        class BadRow(dict):
+            def __getitem__(self, key):
+                raise RuntimeError("unexpected error")
 
-        logs = [
-            {
-                "EXCEPTION_CATEGORY": "ApexException",
-                "REQUEST_ID": "r1",
-                "EXCEPTION_TYPE": "NullPointerException",
-                "EXCEPTION_MESSAGE": "msg",
-                "STACK_TRACE": "trace",
-                "TIMESTAMP_DERIVED": "2024-01-15",
-            }
-        ]
-        mock_detail = MagicMock()
-        mock_detail.labels.side_effect = RuntimeError("unexpected error")
+        self._run(mock_sf, [BadRow()])
+
+    def test_handles_category_count_exception(self, mock_sf):
+        row = {
+            "EXCEPTION_CATEGORY": "ApexException",
+            "EXCEPTION_TYPE": "System.NullPointerException",
+            "EXCEPTION_MESSAGE": "msg",
+        }
         mock_category = MagicMock()
-        with (
-            patch("sfmon.ops.apex_jobs.parse_logs", return_value=iter(logs)),
-            patch("sfmon.ops.apex_jobs.apex_exception_details_gauge", mock_detail),
-            patch("sfmon.ops.apex_jobs.apex_exception_category_count_gauge", mock_category),
-        ):
-            expose_apex_exception_metrics(mock_sf)  # Should not raise
+        mock_category.labels.side_effect = RuntimeError("gauge error")
+        self._run(mock_sf, [row], mock_category=mock_category)

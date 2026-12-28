@@ -694,6 +694,80 @@ class TestGetSalesforcePermSetAndUsageEntitlements:
         m_pct_ube.labels.assert_not_called()
 
 
+class TestLicenseGaugeLabels:
+    """Used, total and expiration date used to be labels on the percent gauges,
+    so every change in seat usage started a new series."""
+
+    def test_percent_gauges_carry_only_name_and_status(self, mock_sf):
+        from sfmon.core.overall_sf_org import get_salesforce_licenses
+
+        user_lic = [
+            {"Name": "Salesforce", "Status": "Active", "TotalLicenses": 10, "UsedLicenses": 4}
+        ]
+        perm_lic = [
+            {
+                "MasterLabel": "Sales Cloud",
+                "Status": "Active",
+                "TotalLicenses": 50,
+                "UsedLicenses": 20,
+                "ExpirationDate": "2027-01-01",
+            }
+        ]
+        usage_lic = [
+            {
+                "MasterLabel": "API Calls",
+                "CurrentAmountAllowed": 1000,
+                "AmountUsed": 300,
+                "EndDate": "2026-12-31",
+            }
+        ]
+        with (
+            patch(
+                "sfmon.core.overall_sf_org.query_records_all",
+                side_effect=[user_lic, perm_lic, usage_lic],
+            ),
+            patch("sfmon.core.overall_sf_org.percent_user_licenses_used_gauge") as m_user,
+            patch("sfmon.core.overall_sf_org.percent_permissionset_used_gauge") as m_ps,
+            patch("sfmon.core.overall_sf_org.percent_usage_based_entitlements_used_gauge") as m_ube,
+            patch("sfmon.core.overall_sf_org.permissionset_license_expiration_gauge") as m_ps_exp,
+            patch(
+                "sfmon.core.overall_sf_org.usage_based_entitlement_expiration_gauge"
+            ) as m_ube_exp,
+            patch("sfmon.core.overall_sf_org.sync_alerts"),
+        ):
+            get_salesforce_licenses(mock_sf)
+        m_user.labels.assert_called_once_with(license_name="Salesforce", status="Active")
+        m_user.labels().set.assert_called_once_with(40.0)
+        m_ps.labels.assert_called_once_with(license_name="Sales Cloud", status="Active")
+        m_ube.labels.assert_called_once_with(license_name="API Calls")
+        m_ps_exp.labels.assert_called_once_with(license_name="Sales Cloud", status="Active")
+        m_ps_exp.labels().set.assert_called_once_with(1798761600.0)  # 2027-01-01T00:00Z
+        m_ube_exp.labels.assert_called_once_with(license_name="API Calls")
+        m_ube_exp.labels().set.assert_called_once_with(1798675200.0)  # 2026-12-31T00:00Z
+        m_ps_exp.clear.assert_called_once()
+        m_ube_exp.clear.assert_called_once()
+
+    def test_no_expiration_date_has_no_series(self, mock_sf):
+        from sfmon.core.overall_sf_org import get_salesforce_licenses
+
+        perm_lic = [
+            {
+                "MasterLabel": "Sales Cloud",
+                "Status": "Active",
+                "TotalLicenses": 50,
+                "UsedLicenses": 20,
+                "ExpirationDate": None,
+            }
+        ]
+        with (
+            patch("sfmon.core.overall_sf_org.query_records_all", side_effect=[[], perm_lic, []]),
+            patch("sfmon.core.overall_sf_org.permissionset_license_expiration_gauge") as m_ps_exp,
+            patch("sfmon.core.overall_sf_org.sync_alerts"),
+        ):
+            get_salesforce_licenses(mock_sf)
+        m_ps_exp.labels.assert_not_called()
+
+
 class TestGetSalesforceInstance:
     def test_successful_instance_fetch(self, mock_sf):
         from sfmon.core.overall_sf_org import get_salesforce_instance

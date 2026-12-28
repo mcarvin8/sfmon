@@ -2,6 +2,9 @@
 # existing dashboards and alerts keep working while you migrate. Values are
 # identical; renamed labels are restored to their v3 names. Remove this file
 # once nothing queries the old names. See docs/METRICS_MIGRATION.md.
+# Since v7 some of these carry fewer labels than in v3 (values, IDs and
+# timestamps are no longer labels), and three v3 metrics have no rule: see
+# "v7: bounded labels" in docs/METRICS_MIGRATION.md.
 groups:
   - name: sfmon-v3-compat
     rules:
@@ -109,14 +112,8 @@ groups:
         expr: 'sfmon_apex_very_long_running_executions'
       - record: apex_runtime_gt_5s_percentage
         expr: 'sfmon_apex_long_running_executions_percent'
-      - record: most_apex_concurrent_errors_sorted_by_runtime
-        expr: 'sfmon_apex_top_long_running_by_avg_run_time'
-      - record: most_apex_concurrent_errors_sorted_by_count
-        expr: 'sfmon_apex_top_long_running_by_count'
       - record: concurrent_request_error_count
         expr: 'sfmon_apex_concurrent_long_running_errors'
-      - record: apex_exception_details
-        expr: 'sfmon_apex_exception_details'
       - record: apex_exception_category_count
         expr: 'sfmon_apex_exceptions_by_category'
       - record: apex_flex_queue

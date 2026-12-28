@@ -21,6 +21,9 @@ org_limit_max_gauge = OrgAwareGauge(
     "sfmon_org_limit_max", "Maximum allowed for a Salesforce org limit", ["limit_name"]
 )
 
+# Licenses: used, total and expiration date are their own gauges, not labels
+# on the percent gauges, for the same reason.
+
 # Licenses - User Licenses
 total_user_licenses_gauge = OrgAwareGauge(
     "sfmon_user_license_seats", TOTAL_LICENSES, ["license_name", "status"]
@@ -31,7 +34,7 @@ used_user_licenses_gauge = OrgAwareGauge(
 percent_user_licenses_used_gauge = OrgAwareGauge(
     "sfmon_user_license_usage_percent",
     USED_LICENSES_PERCENTAGE,
-    ["license_name", "status", "used_licenses", "total_licenses"],
+    ["license_name", "status"],
 )
 
 # Licenses - Permission Set Licenses
@@ -46,7 +49,12 @@ used_permissionset_licenses_gauge = OrgAwareGauge(
 percent_permissionset_used_gauge = OrgAwareGauge(
     "sfmon_permission_set_license_usage_percent",
     USED_LICENSES_PERCENTAGE,
-    ["license_name", "status", "used_licenses", "total_licenses", "expiration_date"],
+    ["license_name", "status"],
+)
+permissionset_license_expiration_gauge = OrgAwareGauge(
+    "sfmon_permission_set_license_expiration_timestamp_seconds",
+    "Expiration date of a permission set license, as Unix seconds",
+    ["license_name", "status"],
 )
 
 # Licenses - Usage-Based Entitlements
@@ -61,7 +69,12 @@ used_usage_based_entitlements_licenses_gauge = OrgAwareGauge(
 percent_usage_based_entitlements_used_gauge = OrgAwareGauge(
     "sfmon_usage_based_entitlement_usage_percent",
     USED_LICENSES_PERCENTAGE,
-    ["license_name", "used_licenses", "total_licenses", "expiration_date"],
+    ["license_name"],
+)
+usage_based_entitlement_expiration_gauge = OrgAwareGauge(
+    "sfmon_usage_based_entitlement_expiration_timestamp_seconds",
+    "End date of a usage-based entitlement, as Unix seconds",
+    ["license_name"],
 )
 
 # Incidents & Maintenance

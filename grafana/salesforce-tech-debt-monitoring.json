@@ -1145,6 +1145,30 @@
                     }
                   }
                 ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Previous Fire Time"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "dateTimeAsIso"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Next Fire Time"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "dateTimeAsIso"
+                  }
+                ]
               }
             ]
           },
@@ -1174,28 +1198,56 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "sfmon_scheduled_apex_jobs{org=~\"$org\"}",
+              "expr": "max by (org, job_id, job_name, cron_expression, state, created_by, created_date) (sfmon_scheduled_apex_jobs{org=~\"$org\"})",
               "format": "table",
-              "fullMetaSearch": false,
-              "includeNullMetadata": true,
               "instant": true,
-              "legendFormat": "",
+              "legendFormat": "__auto",
               "range": false,
-              "refId": "A",
-              "useBackend": false
+              "refId": "Times Triggered"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "exemplar": false,
+              "expr": "max by (org, job_id, job_name) (sfmon_scheduled_apex_job_previous_fire_timestamp_seconds{org=~\"$org\"}) * 1000",
+              "format": "table",
+              "instant": true,
+              "legendFormat": "__auto",
+              "range": false,
+              "refId": "Previous Fire Time"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "exemplar": false,
+              "expr": "max by (org, job_id, job_name) (sfmon_scheduled_apex_job_next_fire_timestamp_seconds{org=~\"$org\"}) * 1000",
+              "format": "table",
+              "instant": true,
+              "legendFormat": "__auto",
+              "range": false,
+              "refId": "Next Fire Time"
             }
           ],
           "title": "Scheduled Apex Jobs",
           "transformations": [
             {
+              "id": "merge",
+              "options": {}
+            },
+            {
               "id": "organize",
               "options": {
                 "excludeByName": {
                   "Time": true,
-                  "Value": true,
+                  "Value": false,
                   "__name__": true,
                   "container": true,
                   "created_date": false,
@@ -1208,27 +1260,16 @@
                 },
                 "includeByName": {},
                 "indexByName": {
-                  "Time": 0,
-                  "Value": 9,
-                  "__name__": 1,
-                  "apex_class": 10,
-                  "container": 2,
-                  "created_by": 15,
-                  "created_date": 16,
-                  "cron_expression": 11,
-                  "endpoint": 3,
-                  "instance": 4,
-                  "job": 5,
-                  "job_id": 13,
-                  "job_name": 12,
-                  "namespace": 6,
-                  "next_fire_time": 18,
-                  "owner_id": 14,
-                  "pod": 7,
-                  "previous_fire_time": 17,
-                  "service": 8,
-                  "state": 19,
-                  "times_triggered": 20
+                  "org": 0,
+                  "job_name": 1,
+                  "job_id": 2,
+                  "cron_expression": 3,
+                  "state": 4,
+                  "Value #Times Triggered": 5,
+                  "Value #Previous Fire Time": 6,
+                  "Value #Next Fire Time": 7,
+                  "created_by": 8,
+                  "created_date": 9
                 },
                 "renameByName": {
                   "apex_class": "Apex Class",
@@ -1239,14 +1280,15 @@
                   "job_id": "Job ID",
                   "job_name": "Job Name",
                   "last_login_date": "Last Login Date",
-                  "next_fire_time": "Next Fire Time",
                   "owner_id": "Owner ID",
-                  "previous_fire_time": "Previous Fire Time",
                   "profile_name": "Profile Name",
                   "state": "State",
                   "times_triggered": "Times Triggered",
                   "user_id": "User ID",
-                  "username": "User Name"
+                  "username": "User Name",
+                  "Value #Times Triggered": "Times Triggered",
+                  "Value #Previous Fire Time": "Previous Fire Time",
+                  "Value #Next Fire Time": "Next Fire Time"
                 }
               }
             }

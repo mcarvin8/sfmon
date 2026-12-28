@@ -1535,7 +1535,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "description": "Count of total licenses and used licenses",
+          "description": "Count of total licenses and used licenses. Expires is the license's expiration date (shown at noon UTC so it reads the same date in every time zone).",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -1599,7 +1599,7 @@
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 599
+                    "value": 481
                   }
                 ]
               },
@@ -1624,6 +1624,18 @@
                   {
                     "id": "custom.width",
                     "value": 232
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Expires"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "time:YYYY-MM-DD"
                   }
                 ]
               }
@@ -1713,6 +1725,20 @@
               "range": false,
               "refId": "% Licenses Used",
               "useBackend": false
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "exemplar": false,
+              "expr": "(max by(org, license_name) (sfmon_usage_based_entitlement_expiration_timestamp_seconds{org=~\"$org\"}) + 43200) * 1000",
+              "format": "table",
+              "instant": true,
+              "legendFormat": "__auto",
+              "range": false,
+              "refId": "Expires"
             }
           ],
           "title": "Usage based Entitlements Licenses Count",
@@ -1734,7 +1760,8 @@
                   "Value #% Licenses Used": "% Utilization",
                   "Value #Total Licenses": "Total Licenses",
                   "Value #Used Licenses": "Used Licenses",
-                  "license_name": "License Name"
+                  "license_name": "License Name",
+                  "Value #Expires": "Expires"
                 }
               }
             },
@@ -1861,7 +1888,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "description": "Permissionset Active Licenses details",
+          "description": "Permissionset Active Licenses details. Expires is the license's expiration date (shown at noon UTC so it reads the same date in every time zone).",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -1954,6 +1981,18 @@
                     "value": 274
                   }
                 ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Expires"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "time:YYYY-MM-DD"
+                  }
+                ]
               }
             ]
           },
@@ -2040,6 +2079,20 @@
               "range": false,
               "refId": "A",
               "useBackend": false
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "exemplar": false,
+              "expr": "(max by(org, license_name) (sfmon_permission_set_license_expiration_timestamp_seconds{org=~\"$org\", status=\"Active\"}) + 43200) * 1000",
+              "format": "table",
+              "instant": true,
+              "legendFormat": "__auto",
+              "range": false,
+              "refId": "Expires"
             }
           ],
           "title": "Permissionset Licenses Count (Used vs Total)",
@@ -2060,7 +2113,8 @@
                   "Value #A": "% Utilization",
                   "Value #Total Licenses": "Total Licenses",
                   "Value #Used Licenses": "Used Licenses",
-                  "license_name": "License Name"
+                  "license_name": "License Name",
+                  "Value #Expires": "Expires"
                 }
               }
             },
@@ -2193,7 +2247,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "description": "Details of Top 5 Bulk API batches with respect to User ID,  Entity Type and Job ID",
+          "description": "Top 5 users and entity types by Bulk API batch count, with records processed and failed",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -2207,7 +2261,6 @@
                 "filterable": true,
                 "inspect": false
               },
-              "displayName": "Time",
               "fieldMinMax": false,
               "mappings": [],
               "thresholds": {
@@ -2261,24 +2314,6 @@
                     ]
                   }
                 ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Job ID"
-                },
-                "properties": [
-                  {
-                    "id": "links",
-                    "value": [
-                      {
-                        "targetBlank": true,
-                        "title": "Job ID",
-                        "url": "https://avalara.my.salesforce.com/${__data.fields[\"Job ID\"]}"
-                      }
-                    ]
-                  }
-                ]
               }
             ]
           },
@@ -2300,7 +2335,12 @@
               "show": false
             },
             "showHeader": true,
-            "sortBy": []
+            "sortBy": [
+              {
+                "desc": true,
+                "displayName": "Batch Count"
+              }
+            ]
           },
           "pluginVersion": "12.0.5",
           "targets": [
@@ -2309,80 +2349,71 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "topk(5, sfmon_${bulk_api}_${interval}_batches{org=~\"$org\"})",
+              "expr": "topk(5, max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_batches{org=~\"$org\"}))",
               "format": "table",
-              "fullMetaSearch": false,
-              "includeNullMetadata": true,
               "instant": true,
-              "legendFormat": "",
+              "legendFormat": "__auto",
               "range": false,
-              "refId": "A",
-              "useBackend": false
+              "refId": "Batches"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "exemplar": false,
+              "expr": "max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_records_processed{org=~\"$org\"}) and on (org, user_id, entity_type) topk(5, max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_batches{org=~\"$org\"}))",
+              "format": "table",
+              "instant": true,
+              "legendFormat": "__auto",
+              "range": false,
+              "refId": "Records Processed"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "exemplar": false,
+              "expr": "max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_records_failed{org=~\"$org\"}) and on (org, user_id, entity_type) topk(5, max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_batches{org=~\"$org\"}))",
+              "format": "table",
+              "instant": true,
+              "legendFormat": "__auto",
+              "range": false,
+              "refId": "Records Failed"
             }
           ],
           "title": "${bulk_api:text} usage (${interval}) detail",
           "transformations": [
             {
+              "id": "merge",
+              "options": {}
+            },
+            {
               "id": "organize",
               "options": {
                 "excludeByName": {
-                  "Time": false,
-                  "Value": false,
-                  "__name__": true,
-                  "cluster_arn": true,
-                  "container": true,
-                  "container_arn": true,
-                  "container_name": true,
-                  "docker_image": true,
-                  "endpoint": true,
-                  "instance": true,
-                  "job": true,
-                  "job_id": false,
-                  "namespace": true,
-                  "pod": true,
-                  "service": true,
-                  "task_arn": true,
-                  "task_group": true,
-                  "task_name": true,
-                  "task_revision": true
+                  "Time": true
                 },
                 "includeByName": {},
                 "indexByName": {
-                  "Time": 0,
-                  "Value": 17,
-                  "__name__": 3,
-                  "cluster_arn": 4,
-                  "container_arn": 5,
-                  "container_name": 6,
-                  "docker_image": 7,
-                  "entity_type": 8,
-                  "instance": 9,
-                  "job": 10,
-                  "job_id": 2,
-                  "task_arn": 11,
-                  "task_group": 12,
-                  "task_name": 13,
-                  "task_revision": 14,
-                  "total_records_failed": 16,
-                  "total_records_processed": 15,
-                  "user_id": 1
+                  "org": 0,
+                  "user_id": 1,
+                  "entity_type": 2,
+                  "Value #Batches": 3,
+                  "Value #Records Processed": 4,
+                  "Value #Records Failed": 5
                 },
                 "renameByName": {
-                  "Time": "",
-                  "Value": "Batch Count",
-                  "docker_image": "",
+                  "user_id": "User ID",
                   "entity_type": "Entity Type",
-                  "environment": "Environment",
-                  "job_id": "Job ID",
-                  "message": "Incident Message",
-                  "pod": "POD Instance",
-                  "severity": "Severity",
-                  "total_records_failed": "Count of Failed records",
-                  "total_records_processed": "Count of Processed records",
-                  "user_id": "User ID"
+                  "Value #Batches": "Batch Count",
+                  "Value #Records Processed": "Count of Processed records",
+                  "Value #Records Failed": "Count of Failed records"
                 }
               }
             }
@@ -2682,7 +2713,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "max by(org, job_type) (max_over_time(sfmon_async_apex_jobs{org=~\"$org\"}[5m]))",
+              "expr": "sum by(org, job_type) (max_over_time(sfmon_async_apex_jobs{org=~\"$org\"}[5m]))",
               "instant": false,
               "legendFormat": "__auto",
               "range": true,
@@ -2759,7 +2790,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "max by(org, status) (max_over_time(sfmon_async_apex_jobs{org=~\"$org\"}[5m]))",
+              "expr": "sum by(org, status) (max_over_time(sfmon_async_apex_jobs{org=~\"$org\"}[5m]))",
               "instant": false,
               "legendFormat": "__auto",
               "range": true,
@@ -2859,7 +2890,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "max by(org, method) (max_over_time(sfmon_async_apex_jobs{org=~\"$org\"}[5m]))",
+              "expr": "sum by(org, method) (max_over_time(sfmon_async_apex_jobs{org=~\"$org\"}[5m]))",
               "instant": false,
               "legendFormat": "__auto",
               "range": true,
@@ -2961,7 +2992,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "max by(org, method, status) (max_over_time(sfmon_async_apex_jobs{org=~\"$org\"}[5m]))",
+              "expr": "sum by(org, method, status) (max_over_time(sfmon_async_apex_jobs{org=~\"$org\"}[5m]))",
               "instant": false,
               "legendFormat": "__auto",
               "range": true,
@@ -2971,6 +3002,111 @@
           "title": "Asynchronous Apex Jobs status by Method and Status",
           "transparent": true,
           "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "barWidthFactor": 0.6,
+                "drawStyle": "line",
+                "fillOpacity": 0,
+                "gradientMode": "none",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "insertNulls": false,
+                "lineInterpolation": "linear",
+                "lineStyle": {
+                  "fill": "solid"
+                },
+                "lineWidth": 1,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "auto",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green"
+                  }
+                ]
+              },
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 10,
+            "w": 24,
+            "x": 0,
+            "y": 123
+          },
+          "id": 4387,
+          "interval": "1800",
+          "options": {
+            "legend": {
+              "calcs": [
+                "firstNotNull",
+                "lastNotNull"
+              ],
+              "displayMode": "table",
+              "placement": "right",
+              "showLegend": true
+            },
+            "tooltip": {
+              "hideZeros": false,
+              "mode": "single",
+              "sort": "none"
+            }
+          },
+          "pluginVersion": "12.0.5",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "exemplar": false,
+              "expr": "sum by (org, job_type, method) (max_over_time(sfmon_async_apex_job_errors{org=~\"$org\"}[5m]))",
+              "format": "time_series",
+              "instant": false,
+              "legendFormat": "{{org}} {{job_type}} {{method}}",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "title": "Asynchronous Apex Job errors by Job Type and Method",
+          "transparent": true,
+          "type": "timeseries",
+          "description": "Sum of NumberOfErrors over today's async Apex jobs (AsyncApexJob, CreatedDate = TODAY)"
         },
         {
           "datasource": {
@@ -3032,7 +3168,7 @@
             "h": 12,
             "w": 24,
             "x": 0,
-            "y": 123
+            "y": 133
           },
           "id": 35,
           "interval": "1800",
@@ -3135,7 +3271,7 @@
             "h": 12,
             "w": 12,
             "x": 0,
-            "y": 135
+            "y": 145
           },
           "id": 36,
           "interval": "1800",
@@ -3374,7 +3510,7 @@
             "h": 12,
             "w": 12,
             "x": 12,
-            "y": 135
+            "y": 145
           },
           "id": 37,
           "interval": "1800",
@@ -3613,7 +3749,7 @@
             "h": 12,
             "w": 12,
             "x": 0,
-            "y": 147
+            "y": 157
           },
           "id": 38,
           "interval": "1800",
@@ -3852,7 +3988,7 @@
             "h": 12,
             "w": 12,
             "x": 12,
-            "y": 147
+            "y": 157
           },
           "id": 39,
           "interval": "1800",
@@ -4091,7 +4227,7 @@
             "h": 12,
             "w": 12,
             "x": 0,
-            "y": 159
+            "y": 169
           },
           "id": 40,
           "interval": "1800",
@@ -4330,7 +4466,7 @@
             "h": 12,
             "w": 12,
             "x": 12,
-            "y": 159
+            "y": 169
           },
           "id": 41,
           "interval": "1800",
@@ -4569,7 +4705,7 @@
             "h": 12,
             "w": 12,
             "x": 0,
-            "y": 171
+            "y": 181
           },
           "id": 42,
           "options": {
@@ -4807,7 +4943,7 @@
             "h": 12,
             "w": 12,
             "x": 12,
-            "y": 171
+            "y": 181
           },
           "id": 43,
           "interval": "1800",
@@ -5046,7 +5182,7 @@
             "h": 12,
             "w": 12,
             "x": 0,
-            "y": 183
+            "y": 193
           },
           "id": 44,
           "options": {
@@ -5284,7 +5420,7 @@
             "h": 12,
             "w": 12,
             "x": 12,
-            "y": 183
+            "y": 193
           },
           "id": 45,
           "options": {
@@ -5563,7 +5699,7 @@
             "h": 13,
             "w": 12,
             "x": 0,
-            "y": 195
+            "y": 205
           },
           "id": 46,
           "interval": "1800",
@@ -5791,7 +5927,7 @@
             "h": 13,
             "w": 12,
             "x": 12,
-            "y": 195
+            "y": 205
           },
           "id": 47,
           "interval": "1800",
@@ -5958,7 +6094,7 @@
             "h": 12,
             "w": 5,
             "x": 0,
-            "y": 208
+            "y": 218
           },
           "id": 76,
           "interval": "30m",
@@ -6077,7 +6213,7 @@
             "h": 12,
             "w": 9,
             "x": 5,
-            "y": 208
+            "y": 218
           },
           "id": 74,
           "interval": "30m",
@@ -6190,7 +6326,7 @@
             "h": 12,
             "w": 10,
             "x": 14,
-            "y": 208
+            "y": 218
           },
           "id": 77,
           "interval": "30m",
@@ -6260,7 +6396,7 @@
             "h": 13,
             "w": 5,
             "x": 0,
-            "y": 220
+            "y": 230
           },
           "id": 59,
           "interval": "300",
@@ -6376,7 +6512,7 @@
             "h": 13,
             "w": 19,
             "x": 5,
-            "y": 220
+            "y": 230
           },
           "id": 75,
           "interval": "30m",
@@ -6632,7 +6768,7 @@
             "h": 15,
             "w": 24,
             "x": 0,
-            "y": 233
+            "y": 243
           },
           "id": 83,
           "interval": "1h",
@@ -7022,7 +7158,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "count by (org, exception_category) (count_over_time(sfmon_apex_exception_details{org=~\"$org\", exception_message=~\".*UNABLE_TO_LOCK_ROW.*\"}[5m]))",
+              "expr": "sum by (org, exception_category) (max_over_time(sfmon_apex_exceptions{org=~\"$org\", exception_kind=\"row_lock\"}[5m]))",
               "format": "time_series",
               "hide": false,
               "instant": false,
@@ -7040,7 +7176,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "description": "Details displayed based on CPU Timeout exceptions occurred in last 1hr",
+          "description": "Apex CPU time limit exceptions in the latest hourly ApexUnexpectedException log, by category and type. Messages and stack traces are not exported (each would be a new series): read them from the event log.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -7081,7 +7217,7 @@
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Exception Cateogry"
+                  "options": "Exception Category"
                 },
                 "properties": [
                   {
@@ -7140,7 +7276,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "count by (org, exception_category, exception_type, exception_message, stack_trace) (count_over_time(sfmon_apex_exception_details{org=~\"$org\", exception_message=~\".*Apex CPU time limit exceeded.*\"}[5m]))",
+              "expr": "sum by (org, exception_category, exception_type) (max_over_time(sfmon_apex_exceptions{org=~\"$org\", exception_kind=\"cpu_timeout\"}[5m]))",
               "format": "table",
               "instant": false,
               "legendFormat": "__auto",
@@ -7155,30 +7291,22 @@
               "options": {
                 "excludeByName": {
                   "Time": false,
-                  "Value": true,
+                  "Value": false,
                   "exception_category": false,
                   "exception_type": false
                 },
                 "includeByName": {},
                 "indexByName": {
                   "Time": 0,
-                  "Value": 8,
-                  "cpu_time": 4,
-                  "entry_point": 3,
-                  "exception_category": 1,
-                  "exception_message": 6,
-                  "exception_type": 2,
-                  "run_time": 5,
-                  "stack_trace": 7
+                  "org": 1,
+                  "exception_category": 2,
+                  "exception_type": 3,
+                  "Value": 4
                 },
                 "renameByName": {
-                  "cpu_time": "CPU Time",
-                  "entry_point": "Entry Point",
-                  "exception_category": "Exception Cateogry",
-                  "exception_message": "Exception Message",
+                  "exception_category": "Exception Category",
                   "exception_type": "Exception Type",
-                  "run_time": "Run Time",
-                  "stack_trace": "Stack Trace"
+                  "Value": "Exceptions"
                 }
               }
             }
@@ -7191,7 +7319,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "description": "Details displayed based on Row Lock errors occurred in last 1hr",
+          "description": "UNABLE_TO_LOCK_ROW exceptions in the latest hourly ApexUnexpectedException log, by category and type. Messages and stack traces are not exported (each would be a new series): read them from the event log.",
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -7232,7 +7360,7 @@
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Exception Cateogry"
+                  "options": "Exception Category"
                 },
                 "properties": [
                   {
@@ -7291,7 +7419,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "count by (org, exception_category, exception_type, exception_message, stack_trace) (count_over_time(sfmon_apex_exception_details{org=~\"$org\", exception_message=~\".*UNABLE_TO_LOCK_ROW.*\"}[5m]))",
+              "expr": "sum by (org, exception_category, exception_type) (max_over_time(sfmon_apex_exceptions{org=~\"$org\", exception_kind=\"row_lock\"}[5m]))",
               "format": "table",
               "instant": false,
               "legendFormat": "__auto",
@@ -7306,30 +7434,22 @@
               "options": {
                 "excludeByName": {
                   "Time": false,
-                  "Value": true,
+                  "Value": false,
                   "exception_category": false,
                   "exception_type": false
                 },
                 "includeByName": {},
                 "indexByName": {
                   "Time": 0,
-                  "Value": 8,
-                  "cpu_time": 4,
-                  "entry_point": 3,
-                  "exception_category": 1,
-                  "exception_message": 6,
-                  "exception_type": 2,
-                  "run_time": 5,
-                  "stack_trace": 7
+                  "org": 1,
+                  "exception_category": 2,
+                  "exception_type": 3,
+                  "Value": 4
                 },
                 "renameByName": {
-                  "cpu_time": "CPU Time",
-                  "entry_point": "Entry Point",
-                  "exception_category": "Exception Cateogry",
-                  "exception_message": "Exception Message",
+                  "exception_category": "Exception Category",
                   "exception_type": "Exception Type",
-                  "run_time": "Run Time",
-                  "stack_trace": "Stack Trace"
+                  "Value": "Exceptions"
                 }
               }
             }
@@ -7606,85 +7726,85 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "max_over_time(sfmon_apex_top_long_running_by_avg_run_time{org=~\"$org\"}[30m])",
+              "expr": "max by (org, entry_point) (max_over_time(sfmon_apex_long_running_requests{org=~\"$org\"}[30m])) and on (org, entry_point) topk by (org) (5, max by (org, entry_point) (max_over_time(sfmon_apex_long_running_avg_run_time_milliseconds{org=~\"$org\"}[30m])))",
               "format": "table",
-              "fullMetaSearch": false,
-              "includeNullMetadata": true,
-              "instant": false,
+              "instant": true,
               "legendFormat": "__auto",
-              "range": true,
-              "refId": "A",
-              "useBackend": false
+              "range": false,
+              "refId": "Entry point Count"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "exemplar": false,
+              "expr": "topk by (org) (5, max by (org, entry_point) (max_over_time(sfmon_apex_long_running_avg_run_time_milliseconds{org=~\"$org\"}[30m])))",
+              "format": "table",
+              "instant": true,
+              "legendFormat": "__auto",
+              "range": false,
+              "refId": "Avg Run Time"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "exemplar": false,
+              "expr": "max by (org, entry_point) (max_over_time(sfmon_apex_long_running_avg_exec_time_milliseconds{org=~\"$org\"}[30m])) and on (org, entry_point) topk by (org) (5, max by (org, entry_point) (max_over_time(sfmon_apex_long_running_avg_run_time_milliseconds{org=~\"$org\"}[30m])))",
+              "format": "table",
+              "instant": true,
+              "legendFormat": "__auto",
+              "range": false,
+              "refId": "Avg Apex Exec Time"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "exemplar": false,
+              "expr": "max by (org, entry_point) (max_over_time(sfmon_apex_long_running_avg_db_time{org=~\"$org\"}[30m])) and on (org, entry_point) topk by (org) (5, max by (org, entry_point) (max_over_time(sfmon_apex_long_running_avg_run_time_milliseconds{org=~\"$org\"}[30m])))",
+              "format": "table",
+              "instant": true,
+              "legendFormat": "__auto",
+              "range": false,
+              "refId": "Avg DB Time"
             }
           ],
           "title": "Top Long Running Requests by Average Runtime with Runtime > 5sec",
           "transformations": [
             {
+              "id": "merge",
+              "options": {}
+            },
+            {
               "id": "organize",
               "options": {
                 "excludeByName": {
-                  "Time": false,
-                  "Value": false,
-                  "__name__": true,
-                  "cluster_arn": true,
-                  "container": true,
-                  "container_arn": true,
-                  "container_name": true,
-                  "count": false,
-                  "docker_image": true,
-                  "endpoint": true,
-                  "instance": true,
-                  "job": true,
-                  "job_id": false,
-                  "namespace": true,
-                  "pod": true,
-                  "service": true,
-                  "task_arn": true,
-                  "task_group": true,
-                  "task_name": true,
-                  "task_revision": true
+                  "Time": true
                 },
                 "includeByName": {},
                 "indexByName": {
-                  "Time": 0,
-                  "Value": 13,
-                  "__name__": 2,
-                  "avg_db_time": 16,
-                  "avg_exec_time": 15,
-                  "avg_run_time": 14,
-                  "cluster_arn": 3,
-                  "container_arn": 4,
-                  "container_name": 5,
-                  "docker_image": 6,
+                  "org": 0,
                   "entry_point": 1,
-                  "instance": 7,
-                  "job": 8,
-                  "task_arn": 9,
-                  "task_group": 10,
-                  "task_name": 11,
-                  "task_revision": 12
+                  "Value #Entry point Count": 2,
+                  "Value #Avg Run Time": 3,
+                  "Value #Avg Apex Exec Time": 4,
+                  "Value #Avg DB Time": 5
                 },
                 "renameByName": {
-                  "Time": "",
-                  "Value": "Avg Run Time",
-                  "avg_db_time": "Avg DB Time",
-                  "avg_exec_time": "Avg Apex Exec Time",
-                  "avg_run_time": "Avg Run Time",
-                  "docker_image": "",
-                  "entity_type": "Entity Type",
                   "entry_point": "Entry Point",
-                  "environment": "Environment",
-                  "job_id": "Job ID",
-                  "message": "Incident Message",
-                  "operation_type": "Operation Type",
-                  "pod": "POD Instance",
-                  "severity": "Severity",
-                  "total_records_failed": "Count of Failed records",
-                  "total_records_processed": "Count of Processed records",
-                  "user_id": "User ID"
+                  "Value #Entry point Count": "Entry point Count",
+                  "Value #Avg Run Time": "Avg Run Time",
+                  "Value #Avg Apex Exec Time": "Avg Apex Exec Time",
+                  "Value #Avg DB Time": "Avg DB Time"
                 }
               }
             }
@@ -7883,83 +8003,85 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "max_over_time(sfmon_apex_top_long_running_by_count{org=~\"$org\"}[30m])",
+              "expr": "topk by (org) (5, max by (org, entry_point) (max_over_time(sfmon_apex_long_running_requests{org=~\"$org\"}[30m])))",
               "format": "table",
-              "fullMetaSearch": false,
-              "includeNullMetadata": true,
-              "instant": false,
+              "instant": true,
               "legendFormat": "__auto",
-              "range": true,
-              "refId": "A",
-              "useBackend": false
+              "range": false,
+              "refId": "Entry point Count"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "exemplar": false,
+              "expr": "max by (org, entry_point) (max_over_time(sfmon_apex_long_running_avg_run_time_milliseconds{org=~\"$org\"}[30m])) and on (org, entry_point) topk by (org) (5, max by (org, entry_point) (max_over_time(sfmon_apex_long_running_requests{org=~\"$org\"}[30m])))",
+              "format": "table",
+              "instant": true,
+              "legendFormat": "__auto",
+              "range": false,
+              "refId": "Avg Run Time"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "exemplar": false,
+              "expr": "max by (org, entry_point) (max_over_time(sfmon_apex_long_running_avg_exec_time_milliseconds{org=~\"$org\"}[30m])) and on (org, entry_point) topk by (org) (5, max by (org, entry_point) (max_over_time(sfmon_apex_long_running_requests{org=~\"$org\"}[30m])))",
+              "format": "table",
+              "instant": true,
+              "legendFormat": "__auto",
+              "range": false,
+              "refId": "Avg Apex Exec Time"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "exemplar": false,
+              "expr": "max by (org, entry_point) (max_over_time(sfmon_apex_long_running_avg_db_time{org=~\"$org\"}[30m])) and on (org, entry_point) topk by (org) (5, max by (org, entry_point) (max_over_time(sfmon_apex_long_running_requests{org=~\"$org\"}[30m])))",
+              "format": "table",
+              "instant": true,
+              "legendFormat": "__auto",
+              "range": false,
+              "refId": "Avg DB Time"
             }
           ],
           "title": "Top Long Running Requests by Count with Runtime > 5sec",
           "transformations": [
             {
+              "id": "merge",
+              "options": {}
+            },
+            {
               "id": "organize",
               "options": {
                 "excludeByName": {
-                  "Time": false,
-                  "Value": false,
-                  "__name__": true,
-                  "cluster_arn": true,
-                  "container": true,
-                  "container_arn": true,
-                  "container_name": true,
-                  "docker_image": true,
-                  "instance": true,
-                  "job": true,
-                  "job_id": false,
-                  "namespace": true,
-                  "pod": true,
-                  "service": true,
-                  "task_arn": true,
-                  "task_group": true,
-                  "task_name": true,
-                  "task_revision": true
+                  "Time": true
                 },
                 "includeByName": {},
                 "indexByName": {
-                  "Time": 0,
-                  "Value": 13,
-                  "__name__": 2,
-                  "avg_db_time": 16,
-                  "avg_exec_time": 15,
-                  "avg_run_time": 14,
-                  "cluster_arn": 3,
-                  "container_arn": 4,
-                  "container_name": 5,
-                  "docker_image": 6,
+                  "org": 0,
                   "entry_point": 1,
-                  "instance": 7,
-                  "job": 8,
-                  "task_arn": 9,
-                  "task_group": 10,
-                  "task_name": 11,
-                  "task_revision": 12
+                  "Value #Entry point Count": 2,
+                  "Value #Avg Run Time": 3,
+                  "Value #Avg Apex Exec Time": 4,
+                  "Value #Avg DB Time": 5
                 },
                 "renameByName": {
-                  "Time": "",
-                  "Value": "Entry point Count",
-                  "avg_db_time": "Avg DB Time",
-                  "avg_exec_time": "Avg Apex Exec Time",
-                  "avg_run_time": "Avg Run Time",
-                  "docker_image": "",
-                  "entity_type": "Entity Type",
                   "entry_point": "Entry Point",
-                  "environment": "Environment",
-                  "job_id": "Job ID",
-                  "message": "Incident Message",
-                  "operation_type": "Operation Type",
-                  "pod": "POD Instance",
-                  "severity": "Severity",
-                  "total_records_failed": "Count of Failed records",
-                  "total_records_processed": "Count of Processed records",
-                  "user_id": "User ID"
+                  "Value #Entry point Count": "Entry point Count",
+                  "Value #Avg Run Time": "Avg Run Time",
+                  "Value #Avg Apex Exec Time": "Avg Apex Exec Time",
+                  "Value #Avg DB Time": "Avg DB Time"
                 }
               }
             }

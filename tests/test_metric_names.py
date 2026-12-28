@@ -155,6 +155,25 @@ NO_V3_NAME = {
     "sfmon_org_last_login_timestamp_seconds",
     "sfmon_org_limit_used",
     "sfmon_org_limit_max",
+    # v7: values, IDs and timestamps moved out of labels into their own gauges
+    "sfmon_apex_exceptions",
+    "sfmon_apex_long_running_requests",
+    "sfmon_apex_long_running_avg_run_time_milliseconds",
+    "sfmon_apex_long_running_avg_exec_time_milliseconds",
+    "sfmon_apex_long_running_avg_db_time",
+    "sfmon_async_apex_job_errors",
+    "sfmon_bulk_api_daily_records_processed",
+    "sfmon_bulk_api_daily_records_failed",
+    "sfmon_bulk_api_hourly_records_processed",
+    "sfmon_bulk_api_hourly_records_failed",
+    "sfmon_bulk_api2_daily_records_processed",
+    "sfmon_bulk_api2_daily_records_failed",
+    "sfmon_bulk_api2_hourly_records_processed",
+    "sfmon_bulk_api2_hourly_records_failed",
+    "sfmon_permission_set_license_expiration_timestamp_seconds",
+    "sfmon_usage_based_entitlement_expiration_timestamp_seconds",
+    "sfmon_scheduled_apex_job_next_fire_timestamp_seconds",
+    "sfmon_scheduled_apex_job_previous_fire_timestamp_seconds",
 }
 
 
