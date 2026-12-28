@@ -100,3 +100,14 @@ Job ids in `config.json` (for example `dormant_salesforce_users`) are **not** re
 | Tech debt | `minimal_permission_sets_percentage` | `sfmon_minimal_permission_sets_percent` |  |
 
 Unchanged: `sfmon_job_success`, `sfmon_job_last_run_timestamp_seconds`, `sfmon_job_last_success_timestamp_seconds`, `sfmon_job_duration_seconds`, `sfmon_job_query_errors`.
+
+## v6: org limit labels
+
+`sfmon_org_limit_usage_percent` no longer has the `limit_utilized` and `max_limit` labels. They held the amount used and the maximum, so every change in usage started a new series: a limit used all day, such as `DailyApiRequests`, made a new series on almost every run. The values are now their own gauges, with only `limit_name` (and `org`) as labels:
+
+| Removed label on `sfmon_org_limit_usage_percent` | Query instead |
+|------|------|
+| `limit_utilized` | `sfmon_org_limit_used` |
+| `max_limit` | `sfmon_org_limit_max` |
+
+The percentage itself is unchanged. Queries that group by `limit_name`, such as the shipped dashboards, keep working. A query that read or grouped by the removed labels needs the new gauges, for example `sfmon_org_limit_max - sfmon_org_limit_used` for what's left. The v3 compatibility rule for `salesforce_api_usage_percentage` no longer carries those two labels either.

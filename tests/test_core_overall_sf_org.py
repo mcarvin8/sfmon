@@ -21,6 +21,37 @@ class TestMonitorSalesforceLimits:
             monitor_salesforce_limits(mock_sf)
         assert mock_gauge.labels.call_count == 2
 
+    def test_used_and_max_are_gauges_so_usage_changes_keep_one_series(self, mock_sf):
+        from sfmon.core.gauges import (
+            api_usage_percentage_gauge,
+            org_limit_max_gauge,
+            org_limit_used_gauge,
+        )
+        from sfmon.core.overall_sf_org import monitor_salesforce_limits
+        from sfmon.org_gauge import set_current_org
+
+        def series(gauge):
+            return {
+                dict(key)["limit_name"]: value
+                for key, value in gauge._snapshot()
+                if dict(key)["org"] == "limits-test"
+            }
+
+        set_current_org("limits-test")
+        for remaining in (14000, 13500, 13000):
+            mock_sf.limits.return_value = {
+                "DailyApiRequests": {"Max": 15000, "Remaining": remaining}
+            }
+            monitor_salesforce_limits(mock_sf)
+
+        assert series(org_limit_used_gauge) == {"DailyApiRequests": 2000}
+        assert series(org_limit_max_gauge) == {"DailyApiRequests": 15000}
+        assert series(api_usage_percentage_gauge) == pytest.approx(
+            {"DailyApiRequests": 2000 * 100 / 15000}
+        )
+        labels = {k for key, _ in api_usage_percentage_gauge._snapshot() for k, _ in key}
+        assert labels == {"org", "limit_name", "limit_description"}
+
     def test_skips_zero_max_limit(self, mock_sf):
         from sfmon.core.overall_sf_org import monitor_salesforce_limits
 

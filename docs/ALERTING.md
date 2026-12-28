@@ -6,6 +6,9 @@ Because metrics live in Prometheus, alerts are just PromQL rules — same toolch
 # Daily API limit over 80 % consumed
 sfmon_org_limit_usage_percent{limit_name="DailyApiRequests"} > 80
 
+# Fewer than 1,000 daily API requests left
+sfmon_org_limit_max{limit_name="DailyApiRequests"} - sfmon_org_limit_used{limit_name="DailyApiRequests"} < 1000
+
 # Active Trust incident on the pod an org runs on
 sfmon_trust_incidents == 1
 

@@ -40,6 +40,8 @@ from .gauges import (
     api_usage_percentage_gauge,
     incident_gauge,
     maintenance_gauge,
+    org_limit_max_gauge,
+    org_limit_used_gauge,
     percent_permissionset_used_gauge,
     percent_usage_based_entitlements_used_gauge,
     percent_user_licenses_used_gauge,
@@ -74,6 +76,8 @@ def monitor_salesforce_limits(sf):
             return
         limits = dict(limits)
         api_usage_percentage_gauge.clear()
+        org_limit_used_gauge.clear()
+        org_limit_max_gauge.clear()
         breached_limits = {}
         for limit_name, limit_data in limits.items():
             max_limit = limit_data["Max"]
@@ -86,11 +90,10 @@ def monitor_salesforce_limits(sf):
                     limit_name, "Description not available"
                 )
                 api_usage_percentage_gauge.labels(
-                    limit_name=limit_name,
-                    limit_description=description,
-                    limit_utilized=used,
-                    max_limit=max_limit,
+                    limit_name=limit_name, limit_description=description
                 ).set(usage_percentage)
+                org_limit_used_gauge.labels(limit_name=limit_name).set(used)
+                org_limit_max_gauge.labels(limit_name=limit_name).set(max_limit)
 
                 if usage_percentage >= LIMIT_ALERT_THRESHOLD_PERCENT:
                     breached_limits[limit_name] = {
