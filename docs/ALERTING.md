@@ -39,6 +39,8 @@ These are labelled with `org` only:
 | `sfmon_org_login_failures` | Failed logins since SFMon started: at startup, on retry or on re-authentication |
 | `sfmon_org_last_login_timestamp_seconds` | Unix time of the last successful login |
 
+`sfmon_org_info` is always `1` and has an `instance_url` label holding the org's URL, such as `https://acme.my.salesforce.com`. SFMon sets it at every login. The dashboards join on it to make record links that open in the right org.
+
 SFMon logs in at startup and again only when a session stops working, so a re-authentication now and then is normal. A failed login is not: with the JWT bearer flow it usually means the certificate expired or was replaced, the user was deactivated or lost access to the app, or the consumer key changed.
 
 A failed query doesn't stop the job or the service: the collector carries on with the rest of its queries and the next run is scheduled as normal. The failure is counted in `sfmon_job_query_errors` and the run reports `sfmon_job_success 0`, so a job that quietly returns empty results is still visible.

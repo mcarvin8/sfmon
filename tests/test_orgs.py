@@ -2,6 +2,7 @@
 
 import json
 import sys
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -495,6 +496,7 @@ class TestLoginMetrics:
             self_metrics.org_reauthentications_gauge,
             self_metrics.org_login_failures_gauge,
             self_metrics.org_last_login_gauge,
+            self_metrics.org_info_gauge,
         )
         for g in gauges:
             g.clear_all()
@@ -515,6 +517,30 @@ class TestLoginMetrics:
         assert self._value("org_last_login_gauge") > 0
         assert self._value("org_reauthentications_gauge") is None
         assert self._value("org_login_failures_gauge") is None
+
+    def test_login_publishes_instance_url(self, legacy):
+        from sfmon import self_metrics
+
+        conn = SimpleNamespace(sf_instance="acme.my.salesforce.com")
+        with patch("sfmon.orgs.get_salesforce_connection_url", return_value=conn):
+            legacy.build_connections()
+
+        assert self_metrics.org_info_gauge._values == {
+            (("instance_url", "https://acme.my.salesforce.com"), ("org", "prod")): 1.0
+        }
+
+    def test_reconnect_replaces_instance_url(self, legacy):
+        from sfmon import self_metrics
+
+        old = SimpleNamespace(sf_instance="old.my.salesforce.com")
+        new = SimpleNamespace(sf_instance="new.my.salesforce.com")
+        with patch("sfmon.orgs.get_salesforce_connection_url", side_effect=[old, new]):
+            legacy.build_connections()
+            legacy.reconnect("prod")
+
+        assert list(self_metrics.org_info_gauge._values) == [
+            (("instance_url", "https://new.my.salesforce.com"), ("org", "prod"))
+        ]
 
     def test_startup_failure_counts_a_failed_login(self, legacy):
         with patch("sfmon.orgs.get_salesforce_connection_url", side_effect=ValueError("bad")):

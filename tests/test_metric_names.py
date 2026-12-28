@@ -153,6 +153,7 @@ NO_V3_NAME = {
     "sfmon_org_reauthentications",
     "sfmon_org_login_failures",
     "sfmon_org_last_login_timestamp_seconds",
+    "sfmon_org_info",
     "sfmon_org_limit_used",
     "sfmon_org_limit_max",
     # v7: values, IDs and timestamps moved out of labels into their own gauges

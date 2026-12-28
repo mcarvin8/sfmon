@@ -2309,9 +2309,21 @@
                       {
                         "targetBlank": true,
                         "title": "User ID",
-                        "url": "https://avalara.my.salesforce.com/${__data.fields[\"User ID\"]}"
+                        "url": "${__data.fields[\"instance_url\"]}/${__data.fields[\"User ID\"]}"
                       }
                     ]
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "instance_url"
+                },
+                "properties": [
+                  {
+                    "id": "custom.hidden",
+                    "value": true
                   }
                 ]
               }
@@ -2351,7 +2363,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "topk(5, max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_batches{org=~\"$org\"}))",
+              "expr": "(topk(5, max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_batches{org=~\"$org\"}))) * on (org) group_left (instance_url) topk by (org) (1, sfmon_org_info{org=~\"$org\"})",
               "format": "table",
               "instant": true,
               "legendFormat": "__auto",
@@ -2365,7 +2377,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_records_processed{org=~\"$org\"}) and on (org, user_id, entity_type) topk(5, max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_batches{org=~\"$org\"}))",
+              "expr": "(max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_records_processed{org=~\"$org\"}) and on (org, user_id, entity_type) topk(5, max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_batches{org=~\"$org\"}))) * on (org) group_left (instance_url) topk by (org) (1, sfmon_org_info{org=~\"$org\"})",
               "format": "table",
               "instant": true,
               "legendFormat": "__auto",
@@ -2379,7 +2391,7 @@
               },
               "editorMode": "code",
               "exemplar": false,
-              "expr": "max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_records_failed{org=~\"$org\"}) and on (org, user_id, entity_type) topk(5, max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_batches{org=~\"$org\"}))",
+              "expr": "(max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_records_failed{org=~\"$org\"}) and on (org, user_id, entity_type) topk(5, max by (org, user_id, entity_type) (sfmon_${bulk_api}_${interval}_batches{org=~\"$org\"}))) * on (org) group_left (instance_url) topk by (org) (1, sfmon_org_info{org=~\"$org\"})",
               "format": "table",
               "instant": true,
               "legendFormat": "__auto",
@@ -2489,9 +2501,21 @@
                       {
                         "targetBlank": true,
                         "title": "User ID",
-                        "url": "https://avalara.my.salesforce.com/${__data.fields[\"User ID\"]}"
+                        "url": "${__data.fields[\"instance_url\"]}/${__data.fields[\"User ID\"]}"
                       }
                     ]
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "instance_url"
+                },
+                "properties": [
+                  {
+                    "id": "custom.hidden",
+                    "value": true
                   }
                 ]
               }
@@ -2529,7 +2553,7 @@
               "disableTextWrap": false,
               "editorMode": "code",
               "exemplar": false,
-              "expr": "topk(5, sfmon_${bulk_api}_${interval}_entity_operations{org=~\"$org\"})",
+              "expr": "(topk(5, sfmon_${bulk_api}_${interval}_entity_operations{org=~\"$org\"})) * on (org) group_left (instance_url) topk by (org) (1, sfmon_org_info{org=~\"$org\"})",
               "format": "table",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
