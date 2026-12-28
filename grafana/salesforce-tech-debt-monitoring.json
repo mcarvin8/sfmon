@@ -49,7 +49,7 @@
       "type": "text"
     },
     {
-      "collapsed": true,
+      "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
@@ -57,446 +57,445 @@
         "y": 2
       },
       "id": 154,
-      "panels": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
+      "title": "Health Check",
+      "type": "row",
+      "panels": []
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "- 90% and above = Excellent\n- 80%–89% = Very Good\n- 70%–79% = Good\n- 55%–69% = Poor\n- 54% and below = Very Poor",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
           },
-          "description": "- 90% and above = Excellent\n- 80%–89% = Very Good\n- 70%–79% = Good\n- 55%–69% = Poor\n- 54% and below = Very Poor",
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "fieldMinMax": false,
-              "mappings": [],
-              "min": 0,
-              "noValue": "0",
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "dark-red",
-                    "value": 0
-                  },
-                  {
-                    "color": "dark-orange",
-                    "value": 55
-                  },
-                  {
-                    "color": "#EAB839",
-                    "value": 70
-                  },
-                  {
-                    "color": "#27ae60",
-                    "value": 80
-                  },
-                  {
-                    "color": "dark-green",
-                    "value": 90
-                  }
-                ]
-              },
-              "unit": "percent"
-            },
-            "overrides": []
-          },
-          "gridPos": {
-            "h": 9,
-            "w": 5,
-            "x": 0,
-            "y": 3
-          },
-          "id": 144,
-          "interval": "24h",
-          "options": {
-            "colorMode": "background_solid",
-            "graphMode": "area",
-            "justifyMode": "center",
-            "orientation": "vertical",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "value_and_name",
-            "wideLayout": true
-          },
-          "pluginVersion": "12.3.3",
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${datasource}"
-              },
-              "editorMode": "code",
-              "exemplar": false,
-              "expr": "sfmon_security_health_check_score{org=~\"$org\"}",
-              "instant": true,
-              "legendFormat": "{{org}} - {{grade}}",
-              "range": false,
-              "refId": "A"
-            }
-          ],
-          "title": "Salesforce Health Check Score %",
-          "transparent": true,
-          "type": "stat"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "description": "- 90% and above = Excellent\n- 80%–89% = Very Good\n- 70%–79% = Good\n- 55%–69% = Poor\n- 54% and below = Very Poor",
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "custom": {
-                "axisBorderShow": false,
-                "axisCenteredZero": false,
-                "axisColorMode": "text",
-                "axisLabel": "",
-                "axisPlacement": "auto",
-                "barAlignment": 0,
-                "barWidthFactor": 0.6,
-                "drawStyle": "line",
-                "fillOpacity": 100,
-                "gradientMode": "opacity",
-                "hideFrom": {
-                  "legend": false,
-                  "tooltip": false,
-                  "viz": false
-                },
-                "insertNulls": false,
-                "lineInterpolation": "linear",
-                "lineWidth": 1,
-                "pointSize": 5,
-                "scaleDistribution": {
-                  "type": "linear"
-                },
-                "showPoints": "auto",
-                "showValues": false,
-                "spanNulls": true,
-                "stacking": {
-                  "group": "A",
-                  "mode": "none"
-                },
-                "thresholdsStyle": {
-                  "mode": "off"
-                }
-              },
-              "fieldMinMax": false,
-              "mappings": [],
-              "max": 100,
-              "min": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "dark-red",
-                    "value": 0
-                  },
-                  {
-                    "color": "dark-orange",
-                    "value": 55
-                  },
-                  {
-                    "color": "#EAB839",
-                    "value": 70
-                  },
-                  {
-                    "color": "#27ae60",
-                    "value": 80
-                  },
-                  {
-                    "color": "dark-green",
-                    "value": 90
-                  }
-                ]
-              },
-              "unit": "percent"
-            },
-            "overrides": []
-          },
-          "gridPos": {
-            "h": 9,
-            "w": 19,
-            "x": 5,
-            "y": 3
-          },
-          "id": 147,
-          "interval": "1h",
-          "options": {
-            "legend": {
-              "calcs": [],
-              "displayMode": "list",
-              "placement": "bottom",
-              "showLegend": false
-            },
-            "tooltip": {
-              "hideZeros": false,
-              "mode": "single",
-              "sort": "none"
-            }
-          },
-          "pluginVersion": "12.3.3",
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${datasource}"
-              },
-              "editorMode": "code",
-              "expr": "max without(grade) (sfmon_security_health_check_score{org=~\"$org\"})",
-              "hide": false,
-              "instant": false,
-              "legendFormat": "{{org}} - Health Check Score",
-              "range": true,
-              "refId": "A"
-            }
-          ],
-          "title": "Salesforce Health Check Trend",
-          "transparent": true,
-          "type": "timeseries"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "description": "",
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "custom": {
-                "align": "auto",
-                "cellOptions": {
-                  "type": "color-text"
-                },
-                "filterable": true,
-                "footer": {
-                  "reducers": [
-                    "countAll"
-                  ]
-                },
-                "inspect": true
-              },
-              "fieldMinMax": false,
-              "mappings": [
-                {
-                  "options": {
-                    "HIGH_RISK": {
-                      "color": "dark-red",
-                      "index": 1
-                    },
-                    "LOW_RISK": {
-                      "color": "green",
-                      "index": 3
-                    },
-                    "MEDIUM_RISK": {
-                      "color": "yellow",
-                      "index": 2
-                    },
-                    "MEETS_STANDARD": {
-                      "color": "blue",
-                      "index": 4
-                    },
-                    "True": {
-                      "color": "red",
-                      "index": 0
-                    },
-                    "match": {
-                      "color": "dark-green",
-                      "index": 6,
-                      "text": "True"
-                    },
-                    "mismatch": {
-                      "color": "dark-red",
-                      "index": 5,
-                      "text": "False"
-                    }
-                  },
-                  "type": "value"
-                }
-              ],
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "text",
-                    "value": 0
-                  }
-                ]
-              }
-            },
-            "overrides": [
+          "fieldMinMax": false,
+          "mappings": [],
+          "min": 0,
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
               {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Setting"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 568
-                  }
-                ]
+                "color": "dark-red",
+                "value": 0
               },
               {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Setting Group"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 249
-                  }
-                ]
+                "color": "dark-orange",
+                "value": 55
               },
               {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Risk Type"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 179
-                  }
-                ]
+                "color": "#EAB839",
+                "value": 70
               },
               {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Setting Risk Category"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 205
-                  }
-                ]
+                "color": "#27ae60",
+                "value": 80
               },
               {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Org Value (Actual)"
-                },
-                "properties": [
-                  {
-                    "id": "custom.width",
-                    "value": 342
-                  }
-                ]
+                "color": "dark-green",
+                "value": 90
               }
             ]
           },
-          "gridPos": {
-            "h": 19,
-            "w": 24,
-            "x": 0,
-            "y": 149
-          },
-          "id": 143,
-          "interval": "5m",
-          "options": {
-            "cellHeight": "sm",
-            "enablePagination": false,
-            "showHeader": true,
-            "sortBy": [
-              {
-                "desc": true,
-                "displayName": "Compliance Status"
-              }
-            ]
-          },
-          "pluginVersion": "12.3.3",
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${datasource}"
-              },
-              "disableTextWrap": false,
-              "editorMode": "code",
-              "exemplar": false,
-              "expr": "sfmon_security_health_check_risks{org=~\"$org\"}",
-              "format": "table",
-              "fullMetaSearch": false,
-              "includeNullMetadata": true,
-              "instant": true,
-              "legendFormat": "",
-              "range": false,
-              "refId": "A",
-              "useBackend": false
-            }
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 5,
+        "x": 0,
+        "y": 3
+      },
+      "id": 144,
+      "interval": "24h",
+      "options": {
+        "colorMode": "background_solid",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "vertical",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
           ],
-          "title": "Salesforce Security Health Check Risks",
-          "transformations": [
-            {
-              "id": "organize",
-              "options": {
-                "excludeByName": {
-                  "Time": true,
-                  "Value": true,
-                  "__name__": true,
-                  "container": true,
-                  "endpoint": true,
-                  "instance": true,
-                  "job": true,
-                  "namespace": true,
-                  "pod": true,
-                  "service": true
-                },
-                "includeByName": {},
-                "indexByName": {
-                  "Time": 0,
-                  "Value": 15,
-                  "__name__": 1,
-                  "container": 2,
-                  "endpoint": 3,
-                  "instance": 4,
-                  "job": 5,
-                  "namespace": 6,
-                  "org_value": 13,
-                  "pod": 7,
-                  "risk_type": 11,
-                  "service": 8,
-                  "setting": 9,
-                  "setting_group": 10,
-                  "setting_risk_category": 12,
-                  "standard_value": 14
-                },
-                "renameByName": {
-                  "Value": "",
-                  "compliance_status": "Compliance Status",
-                  "org_value": "Org Value (Actual)",
-                  "risk_type": "Risk Type",
-                  "service": "",
-                  "setting": "Setting",
-                  "setting_group": "Setting Group",
-                  "setting_risk_category": "Setting Risk Category",
-                  "standard_value": "Standard Value (Expected)"
-                }
-              }
-            }
-          ],
-          "transparent": true,
-          "type": "table"
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value_and_name",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.3.3",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "sfmon_security_health_check_score{org=~\"$org\"}",
+          "instant": true,
+          "legendFormat": "{{org}} - {{grade}}",
+          "range": false,
+          "refId": "A"
         }
       ],
-      "title": "Health Check",
-      "type": "row"
+      "title": "Salesforce Health Check Score %",
+      "transparent": true,
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "- 90% and above = Excellent\n- 80%–89% = Very Good\n- 70%–79% = Good\n- 55%–69% = Poor\n- 54% and below = Very Poor",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 100,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "fieldMinMax": false,
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-red",
+                "value": 0
+              },
+              {
+                "color": "dark-orange",
+                "value": 55
+              },
+              {
+                "color": "#EAB839",
+                "value": 70
+              },
+              {
+                "color": "#27ae60",
+                "value": 80
+              },
+              {
+                "color": "dark-green",
+                "value": 90
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 19,
+        "x": 5,
+        "y": 3
+      },
+      "id": 147,
+      "interval": "1h",
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.3",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max without(grade) (sfmon_security_health_check_score{org=~\"$org\"})",
+          "hide": false,
+          "instant": false,
+          "legendFormat": "{{org}} - Health Check Score",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Salesforce Health Check Trend",
+      "transparent": true,
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "color-text"
+            },
+            "filterable": true,
+            "footer": {
+              "reducers": [
+                "countAll"
+              ]
+            },
+            "inspect": true
+          },
+          "fieldMinMax": false,
+          "mappings": [
+            {
+              "options": {
+                "HIGH_RISK": {
+                  "color": "dark-red",
+                  "index": 1
+                },
+                "LOW_RISK": {
+                  "color": "green",
+                  "index": 3
+                },
+                "MEDIUM_RISK": {
+                  "color": "yellow",
+                  "index": 2
+                },
+                "MEETS_STANDARD": {
+                  "color": "blue",
+                  "index": 4
+                },
+                "True": {
+                  "color": "red",
+                  "index": 0
+                },
+                "match": {
+                  "color": "dark-green",
+                  "index": 6,
+                  "text": "True"
+                },
+                "mismatch": {
+                  "color": "dark-red",
+                  "index": 5,
+                  "text": "False"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Setting"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 568
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Setting Group"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 249
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Risk Type"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 179
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Setting Risk Category"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 205
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Org Value (Actual)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 342
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 19,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      },
+      "id": 143,
+      "interval": "5m",
+      "options": {
+        "cellHeight": "sm",
+        "enablePagination": false,
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "Compliance Status"
+          }
+        ]
+      },
+      "pluginVersion": "12.3.3",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "disableTextWrap": false,
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "sfmon_security_health_check_risks{org=~\"$org\"}",
+          "format": "table",
+          "fullMetaSearch": false,
+          "includeNullMetadata": true,
+          "instant": true,
+          "legendFormat": "",
+          "range": false,
+          "refId": "A",
+          "useBackend": false
+        }
+      ],
+      "title": "Salesforce Security Health Check Risks",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true,
+              "__name__": true,
+              "container": true,
+              "endpoint": true,
+              "instance": true,
+              "job": true,
+              "namespace": true,
+              "pod": true,
+              "service": true
+            },
+            "includeByName": {},
+            "indexByName": {
+              "Time": 0,
+              "Value": 15,
+              "__name__": 1,
+              "container": 2,
+              "endpoint": 3,
+              "instance": 4,
+              "job": 5,
+              "namespace": 6,
+              "org_value": 13,
+              "pod": 7,
+              "risk_type": 11,
+              "service": 8,
+              "setting": 9,
+              "setting_group": 10,
+              "setting_risk_category": 12,
+              "standard_value": 14
+            },
+            "renameByName": {
+              "Value": "",
+              "compliance_status": "Compliance Status",
+              "org_value": "Org Value (Actual)",
+              "risk_type": "Risk Type",
+              "service": "",
+              "setting": "Setting",
+              "setting_group": "Setting Group",
+              "setting_risk_category": "Setting Risk Category",
+              "standard_value": "Standard Value (Expected)"
+            }
+          }
+        }
+      ],
+      "transparent": true,
+      "type": "table"
     },
     {
       "collapsed": true,
@@ -504,7 +503,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 3
+        "y": 31
       },
       "id": 159,
       "panels": [
@@ -1265,7 +1264,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 4
+        "y": 32
       },
       "id": 160,
       "panels": [
@@ -1593,7 +1592,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 5
+        "y": 33
       },
       "id": 156,
       "panels": [
@@ -2244,7 +2243,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 6
+        "y": 34
       },
       "id": 155,
       "panels": [
@@ -2751,7 +2750,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 7
+        "y": 35
       },
       "id": 162,
       "panels": [
@@ -2895,7 +2894,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 8
+        "y": 36
       },
       "id": 158,
       "panels": [
@@ -3042,7 +3041,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 9
+        "y": 37
       },
       "id": 170,
       "panels": [
