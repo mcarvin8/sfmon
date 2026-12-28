@@ -143,4 +143,4 @@ SFMon and sfdx-hardis work well together: Hardis handles metadata backup and cha
 
 ## Authors
 
-Originally developed by **Deep Suthar** and **Matt Carvin**.
+SFMon was first built by **Deep Suthar** and **Matt Carvin** to monitor one company's Salesforce org. Matt open-sourced it and generalized it to run against any org, or a fleet of them.
