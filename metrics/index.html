@@ -184,6 +184,15 @@
     alt="Grafana: permission sets and profiles with few active users, and queues with no members">
     <figcaption>Tech Debt: permission sets and profiles almost nobody uses, and queues with no members.</figcaption></figure>
 
+  <h2 id="limits">Series limits</h2>
+  <p>From v7.1.0, each gauge holds at most <code>MAX_SERIES_PER_GAUGE</code> series per org, 10,000 by default. If a
+    label ever holds values it shouldn't, such as an ID per event or a timestamp, SFMon drops the new series past the limit
+    and logs an error that names the gauge, instead of sending Prometheus an unbounded number of series. Series the gauge
+    already holds keep updating. Raise the limit if one org really has more records than that in a single gauge, for
+    example Apex classes, or set it to <code>0</code> to turn it off.</p>
+  <p>The same release added a test that fails when a gauge label is named like a timestamp, count or free text, so labels
+    like the ones v6 and v7 removed are caught before release.</p>
+
   <h2 id="v7">Changed in v7</h2>
   <p>v7 removes every label that held a value, an ID, a timestamp or free text, so a gauge no longer starts a new series
     each time a count changes or a new job runs. The values those labels held are now gauges of their own:</p>
