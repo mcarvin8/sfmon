@@ -126,17 +126,26 @@ dashboards_with_inactive_users_gauge = OrgAwareGauge(
 # Scheduled Jobs
 scheduled_apex_jobs_gauge = OrgAwareGauge(
     "sfmon_scheduled_apex_jobs",
-    "Scheduled Apex jobs in the org",
+    "Scheduled Apex jobs in the org; the value is TimesTriggered",
     [
         "job_id",
         "job_name",
         "cron_expression",
         "state",
-        "next_fire_time",
-        "previous_fire_time",
         "created_by",
         "created_date",
     ],
+)
+# Fire times change on every run, so they are values, not labels.
+scheduled_apex_job_next_fire_gauge = OrgAwareGauge(
+    "sfmon_scheduled_apex_job_next_fire_timestamp_seconds",
+    "Next fire time of a scheduled Apex job, as Unix seconds",
+    ["job_id", "job_name"],
+)
+scheduled_apex_job_previous_fire_gauge = OrgAwareGauge(
+    "sfmon_scheduled_apex_job_previous_fire_timestamp_seconds",
+    "Previous fire time of a scheduled Apex job, as Unix seconds",
+    ["job_id", "job_name"],
 )
 
 # PMD and Minimal Permission Sets

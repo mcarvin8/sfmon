@@ -208,19 +208,32 @@ class TestReportBatchCounts:
     def test_calls_metric_per_key(self):
         from sfmon.ops.bulk_api import report_batch_counts
 
-        batch_counts = {("job1", "user1", "Account"): 3}
-        failed = defaultdict(int, {("job1", "user1", "Account"): 1})
-        processed = defaultdict(int, {("job1", "user1", "Account"): 100})
+        batch_counts = {("user1", "Account"): 3}
+        failed = defaultdict(int, {("user1", "Account"): 1})
+        processed = defaultdict(int, {("user1", "Account"): 100})
         mock_metric = MagicMock()
-        report_batch_counts(batch_counts, failed, processed, mock_metric)
-        mock_metric.labels.assert_called_once_with(
-            job_id="job1",
-            user_id="user1",
-            entity_type="Account",
-            total_records_failed=1,
-            total_records_processed=100,
+        mock_failed = MagicMock()
+        mock_processed = MagicMock()
+        report_batch_counts(
+            batch_counts,
+            failed,
+            processed,
+            mock_metric,
+            failed_metric=mock_failed,
+            processed_metric=mock_processed,
         )
-        mock_metric.labels().set.assert_called_once_with(3)
+        for mock, value in ((mock_metric, 3), (mock_failed, 1), (mock_processed, 100)):
+            mock.labels.assert_called_once_with(user_id="user1", entity_type="Account")
+            mock.labels().set.assert_called_once_with(value)
+
+    def test_record_gauges_are_optional(self):
+        from sfmon.ops.bulk_api import report_batch_counts
+
+        mock_metric = MagicMock()
+        report_batch_counts(
+            {("user1", "Account"): 2}, defaultdict(int), defaultdict(int), mock_metric
+        )
+        mock_metric.labels().set.assert_called_once_with(2)
 
     def test_empty_counts(self):
         from sfmon.ops.bulk_api import report_batch_counts

@@ -309,3 +309,22 @@ class TestCallApi:
         self_metrics.start_job_run()
         assert call_api(mock_sf, lambda conn: conn.limits(), "Limits request") is None
         assert self_metrics.query_error_count() == 1
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("2026-12-28T05:55:00.000+0000", 1798437300.0),
+        ("2024-02-01T00:00:00.000Z", 1706745600.0),
+        ("2024-02-01T00:00:00Z", 1706745600.0),
+        ("2027-01-01", 1798761600.0),
+        (None, None),
+        ("", None),
+        ("not a date", None),
+        (12345, None),
+    ],
+)
+def test_sf_timestamp_seconds(value, expected):
+    from sfmon.query import sf_timestamp_seconds
+
+    assert sf_timestamp_seconds(value) == expected

@@ -22,7 +22,7 @@ Functions:
     - async_apex_job_status: Monitors daily AsyncApexJob records
     - monitor_apex_execution_time: Tracks execution time metrics per entry point
     - expose_apex_exception_metrics: Processes and categorizes unexpected exceptions
-    - concurrent_apex_errors: Identifies top concurrent error patterns
+    - concurrent_apex_errors: Per-entry-point stats for the top long-running requests
     - expose_concurrent_long_running_apex_errors: Counts concurrent limit violations
     - async_apex_execution_summary: Provides aggregated execution statistics
 
@@ -44,22 +44,25 @@ from .gauges import (
     apex_avg_runtime,
     apex_entry_point_count,
     apex_exception_category_count_gauge,
-    apex_exception_details_gauge,
+    apex_exceptions_gauge,
     apex_max_cputime,
     apex_max_runtime,
     apex_runtime_gt_5s_count,
     apex_runtime_gt_5s_percentage,
     apex_runtime_gt_10s_count,
     apex_total_runtime,
+    async_job_errors_gauge,
     async_job_status_gauge,
     callout_time_metric,
     concurrent_errors_count_gauge,
     cpu_time_metric,
     db_total_time_metric,
     exec_time_metric,
+    long_running_avg_db_time_gauge,
+    long_running_avg_exec_time_gauge,
+    long_running_avg_run_time_gauge,
+    long_running_requests_gauge,
     run_time_metric,
-    top_apex_concurrent_errors_sorted_by_avg_runtime,
-    top_apex_concurrent_errors_sorted_by_count,
 )
 
 # Thresholds for long-running Apex requests (in milliseconds)
@@ -84,23 +87,21 @@ def async_apex_job_status(sf):
     """
     result = query_records_all(sf, query)
 
-    overall_status_counts = {}
+    job_counts = {}
+    error_counts = {}
     async_job_status_gauge.clear()
+    async_job_errors_gauge.clear()
 
     for record in result:
-        status = record["Status"]
-        job_type = record["JobType"]
-        method = record["MethodName"]
-        errors = record["NumberOfErrors"]
+        key = (record["Status"], record["MethodName"], record["JobType"])
+        job_counts[key] = job_counts.get(key, 0) + 1
+        error_counts[key] = error_counts.get(key, 0) + (record.get("NumberOfErrors") or 0)
 
-        if (status, method, job_type, errors) not in overall_status_counts:
-            overall_status_counts[(status, method, job_type, errors)] = 0
-        overall_status_counts[(status, method, job_type, errors)] += 1
-
-    for (status, method, job_type, errors), count in overall_status_counts.items():
-        async_job_status_gauge.labels(
-            status=status, method=method, job_type=job_type, number_of_errors=errors
-        ).set(count)
+    for (status, method, job_type), count in job_counts.items():
+        async_job_status_gauge.labels(status=status, method=method, job_type=job_type).set(count)
+        async_job_errors_gauge.labels(status=status, method=method, job_type=job_type).set(
+            error_counts[(status, method, job_type)]
+        )
 
 
 def monitor_apex_execution_time(sf):
@@ -141,15 +142,29 @@ def monitor_apex_execution_time(sf):
         logger.error("An unexpected error occurred in monitor_apex_execution : %s", e)
 
 
+def exception_kind(message):
+    """
+    Sort an Apex exception message into a bounded kind for the
+    sfmon_apex_exceptions gauge: cpu_timeout, row_lock or other.
+    """
+    message = message or ""
+    if "Apex CPU time limit exceeded" in message:
+        return "cpu_timeout"
+    if "UNABLE_TO_LOCK_ROW" in message:
+        return "row_lock"
+    return "other"
+
+
 def expose_apex_exception_metrics(sf):
     """
     Processes list of Apex Unexpected Exception records and exposes two Prometheus metrics:
-    1. Detailed metrics for each individual exception including
-        request ID, exception type, message, stack trace, and category fields.
-    2. Metric that counts the total number of exceptions for each exception category.
+    1. Exception counts by category, type and kind (cpu_timeout, row_lock, other).
+       Messages, stack traces and request IDs are not labels: each one would be
+       a new series. Read them from the ApexUnexpectedException event log.
+    2. Exception counts by category.
     """
     logger.info("Getting Apex unexpected execeptions...")
-    apex_exception_details_gauge.clear()
+    apex_exceptions_gauge.clear()
     apex_exception_category_count_gauge.clear()
 
     apex_unexpected_exception_query = """
@@ -160,6 +175,7 @@ def expose_apex_exception_metrics(sf):
     apex_unexpected_exception_records = list(parse_logs(sf, apex_unexpected_exception_query) or [])
 
     exception_category_counts = {}
+    exception_counts = {}
 
     for row in apex_unexpected_exception_records:
         try:
@@ -171,15 +187,8 @@ def expose_apex_exception_metrics(sf):
             else:
                 exception_category_counts[category] = 1
 
-            # Expose the details for each entry
-            apex_exception_details_gauge.labels(
-                request_id=row["REQUEST_ID"],
-                exception_type=row["EXCEPTION_TYPE"],
-                exception_message=row["EXCEPTION_MESSAGE"],
-                stack_trace=row["STACK_TRACE"],
-                timestamp=row["TIMESTAMP_DERIVED"],
-                exception_category=category,
-            ).set(1)
+            key = (category, row["EXCEPTION_TYPE"], exception_kind(row.get("EXCEPTION_MESSAGE")))
+            exception_counts[key] = exception_counts.get(key, 0) + 1
 
         except KeyError as e:
             logger.error("Missing expected key: %s. Record: %s", e, row)
@@ -193,102 +202,67 @@ def expose_apex_exception_metrics(sf):
         # Expose the metrics for each exception category
         for category, count in exception_category_counts.items():
             apex_exception_category_count_gauge.labels(exception_category=category).set(count)
+        for (category, exception_type, kind), count in exception_counts.items():
+            apex_exceptions_gauge.labels(
+                exception_category=category, exception_type=exception_type, exception_kind=kind
+            ).set(count)
     # pylint: disable=broad-except
     except Exception as e:
         logger.error("Error while exposing category count metrics: %s", e)
 
 
-def expose_concurrent_errors_metrics_sorted_by_average_runtime(df_filtered):
+def expose_long_running_request_metrics(df_filtered, top_n=5):
     """
-    Expose Top Long Running Requests by Average Runtime with Runtime > 5 seconds
-    """
-    try:
-        top_apex_concurrent_errors_sorted_by_avg_runtime.clear()
-        average_metrics = (
-            df_filtered.groupby("ENTRY_POINT")
-            .agg({"RUN_TIME": "mean", "EXEC_TIME": "mean", "DB_TOTAL_TIME": "mean"})
-            .reset_index()
-        )
-
-        # Count occurrences
-        entry_point_counts = df_filtered["ENTRY_POINT"].value_counts().reset_index()
-        entry_point_counts.columns = ["ENTRY_POINT", "OCCURRENCE_COUNT"]
-
-        # Merge counts with averages
-        average_metrics = pd.merge(
-            average_metrics,
-            entry_point_counts,
-            on="ENTRY_POINT",
-            how="left",
-            validate="one_to_one",
-        )
-        average_metrics = average_metrics.sort_values(by="RUN_TIME", ascending=False)
-
-        for _, record in average_metrics.head(5).iterrows():
-            top_apex_concurrent_errors_sorted_by_avg_runtime.labels(
-                entry_point=record["ENTRY_POINT"],
-                count=record["OCCURRENCE_COUNT"],
-                avg_exec_time=record["EXEC_TIME"],
-                avg_db_time=record["DB_TOTAL_TIME"],
-            ).set(record["RUN_TIME"])
-    # pylint: disable=broad-except
-    except KeyError as ke:
-        logger.error("KeyError in calculate_average_metrics: %s", ke)
-    # pylint: disable=broad-except
-    except Exception as e:
-        logger.error("An unexpected error occurred in calculate_average_metrics: %s", e)
-
-
-def expose_concurrent_errors_metrics_sorted_by_request_count(df_filtered):
-    """
-    Expose Top Long Running Requests by Entry point Count with Runtime > 5 seconds
+    Expose count and average run, exec and DB time per entry point for the
+    long-running requests in df_filtered. Only the entry points among the top
+    top_n by average run time and the top top_n by count are exported, so a
+    run sets at most 2 * top_n series per gauge.
     """
     try:
-        top_apex_concurrent_errors_sorted_by_count.clear()
-        request_count = (
+        stats = (
             df_filtered.groupby("ENTRY_POINT")
             .agg(
-                {
-                    "RUN_TIME": ["count", "mean"],
-                    "EXEC_TIME": "mean",
-                    "DB_TOTAL_TIME": "mean",
-                }
+                count=("RUN_TIME", "size"),
+                avg_run_time=("RUN_TIME", "mean"),
+                avg_exec_time=("EXEC_TIME", "mean"),
+                avg_db_time=("DB_TOTAL_TIME", "mean"),
             )
             .reset_index()
         )
+        top_by_avg = stats.sort_values(by="avg_run_time", ascending=False).head(top_n)
+        top_by_count = stats.sort_values(by="count", ascending=False).head(top_n)
+        keep = set(top_by_avg["ENTRY_POINT"]) | set(top_by_count["ENTRY_POINT"])
 
-        # Rename columns for clarity
-        request_count.columns = [
-            "ENTRY_POINT",
-            "COUNT",
-            "AVG_RUN_TIME",
-            "AVG_EXEC_TIME",
-            "AVG_DB_TIME",
-        ]
-        request_count = request_count.sort_values(by="COUNT", ascending=False)
-
-        for _, record in request_count.head(5).iterrows():
-            top_apex_concurrent_errors_sorted_by_count.labels(
-                entry_point=record["ENTRY_POINT"],
-                avg_run_time=record["AVG_RUN_TIME"],
-                avg_exec_time=record["AVG_EXEC_TIME"],
-                avg_db_time=record["AVG_DB_TIME"],
-            ).set(record["COUNT"])
-
+        for _, record in stats[stats["ENTRY_POINT"].isin(keep)].iterrows():
+            entry_point = record["ENTRY_POINT"]
+            long_running_requests_gauge.labels(entry_point=entry_point).set(record["count"])
+            long_running_avg_run_time_gauge.labels(entry_point=entry_point).set(
+                record["avg_run_time"]
+            )
+            long_running_avg_exec_time_gauge.labels(entry_point=entry_point).set(
+                record["avg_exec_time"]
+            )
+            long_running_avg_db_time_gauge.labels(entry_point=entry_point).set(
+                record["avg_db_time"]
+            )
     except KeyError as ke:
-        logger.error("KeyError in calculate_request_count: %s", ke)
+        logger.error("KeyError in expose_long_running_request_metrics: %s", ke)
     except Exception as e:  # pylint: disable=broad-except
-        logger.error("An unexpected error occurred in calculate_request_count: %s", e)
+        logger.error("An unexpected error occurred in expose_long_running_request_metrics: %s", e)
 
 
 def concurrent_apex_errors(sf):
     """
-    Expose metrics for Concurrent Apex errors,
-    display two metrics
-    one based on entry points who used avg run time the most
-    second based maximum request count from top entry point
+    Expose per-entry-point metrics for long-running Apex requests from the
+    latest hourly ApexExecution log: the top entry points by average run time
+    and by request count.
     """
     try:
+        long_running_requests_gauge.clear()
+        long_running_avg_run_time_gauge.clear()
+        long_running_avg_exec_time_gauge.clear()
+        long_running_avg_db_time_gauge.clear()
+
         apex_execution_logs = parse_logs(sf, APEX_EXECUTION_EVENT_QUERY)
 
         df = pd.DataFrame(apex_execution_logs)
@@ -311,8 +285,7 @@ def concurrent_apex_errors(sf):
             logger.info("No long-running requests found in the logs.")
             return
 
-        expose_concurrent_errors_metrics_sorted_by_average_runtime(df_filtered)
-        expose_concurrent_errors_metrics_sorted_by_request_count(df_filtered)
+        expose_long_running_request_metrics(df_filtered)
     # pylint: disable=broad-except
     except Exception as e:
         logger.error("An unexpected error occurred in concurrent_apex_errors: %s", e)

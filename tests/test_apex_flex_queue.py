@@ -20,6 +20,29 @@ class TestMonitorApexFlexQueue:
         assert mock_gauge.labels.call_count == 2
         mock_gauge.clear.assert_called_once()
 
+    def test_counts_jobs_per_class_without_job_ids(self, mock_sf):
+        """Job IDs used to be a label: every job that entered the queue started
+        a new series. The gauge now holds one series per Apex class."""
+        from sfmon.ops.apex_flex_queue import monitor_apex_flex_queue
+
+        records = [{"Id": f"job{i}", "ApexClassId": "cls1"} for i in range(3)]
+        records.append({"Id": "job9", "ApexClassId": "cls2"})
+        mock_gauge = MagicMock()
+        with (
+            patch("sfmon.ops.apex_flex_queue.query_records_all", return_value=records),
+            patch("sfmon.ops.apex_flex_queue.apex_flex_queue", mock_gauge),
+        ):
+            monitor_apex_flex_queue(mock_sf)
+        got = {
+            c.kwargs["apex_class_id"]: v.args[0]
+            for c, v in zip(
+                mock_gauge.labels.call_args_list,
+                mock_gauge.labels.return_value.set.call_args_list,
+                strict=True,
+            )
+        }
+        assert got == {"cls1": 3, "cls2": 1}
+
     def test_empty_results_emits_zero_series(self, mock_sf):
         from sfmon.ops.apex_flex_queue import monitor_apex_flex_queue
 
@@ -29,7 +52,7 @@ class TestMonitorApexFlexQueue:
             patch("sfmon.ops.apex_flex_queue.apex_flex_queue", mock_gauge),
         ):
             monitor_apex_flex_queue(mock_sf)
-        mock_gauge.labels.assert_called_once_with(id="none", apex_class_id="none")
+        mock_gauge.labels.assert_called_once_with(apex_class_id="none")
         mock_gauge.labels().set.assert_called_once_with(0)
 
     def test_handles_exception(self, mock_sf):

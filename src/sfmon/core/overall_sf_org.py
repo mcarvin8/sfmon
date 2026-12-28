@@ -34,7 +34,7 @@ import requests
 
 from ..constants import REQUESTS_TIMEOUT_SECONDS
 from ..logger import logger
-from ..query import call_api, query_records_all
+from ..query import call_api, query_records_all, sf_timestamp_seconds
 from ..slack_notify import sync_alerts
 from .gauges import (
     api_usage_percentage_gauge,
@@ -45,9 +45,11 @@ from .gauges import (
     percent_permissionset_used_gauge,
     percent_usage_based_entitlements_used_gauge,
     percent_user_licenses_used_gauge,
+    permissionset_license_expiration_gauge,
     total_permissionset_licenses_gauge,
     total_usage_based_entitlements_licenses_gauge,
     total_user_licenses_gauge,
+    usage_based_entitlement_expiration_gauge,
     used_permissionset_licenses_gauge,
     used_usage_based_entitlements_licenses_gauge,
     used_user_licenses_gauge,
@@ -126,6 +128,8 @@ def get_salesforce_licenses(sf):
     total_usage_based_entitlements_licenses_gauge.clear()
     used_usage_based_entitlements_licenses_gauge.clear()
     percent_usage_based_entitlements_used_gauge.clear()
+    permissionset_license_expiration_gauge.clear()
+    usage_based_entitlement_expiration_gauge.clear()
     breached_licenses = {}
 
     result_user_license = query_records_all(
@@ -144,12 +148,9 @@ def get_salesforce_licenses(sf):
 
         if total_licenses != 0:
             percent_used = (used_licenses / total_licenses) * 100
-            percent_user_licenses_used_gauge.labels(
-                license_name=license_name,
-                status=status,
-                used_licenses=used_licenses,
-                total_licenses=total_licenses,
-            ).set(percent_used)
+            percent_user_licenses_used_gauge.labels(license_name=license_name, status=status).set(
+                percent_used
+            )
 
             if percent_used >= LICENSE_ALERT_THRESHOLD_PERCENT:
                 breached_licenses[f"user_license:{license_name}"] = {
@@ -178,16 +179,17 @@ def get_salesforce_licenses(sf):
         used_permissionset_licenses_gauge.labels(license_name=license_name, status=status).set(
             used_licenses
         )
+        expires = sf_timestamp_seconds(expiration_date)
+        if expires is not None:
+            permissionset_license_expiration_gauge.labels(
+                license_name=license_name, status=status
+            ).set(expires)
 
         if total_licenses != 0:
             percent_used = (used_licenses / total_licenses) * 100
-            percent_permissionset_used_gauge.labels(
-                license_name=license_name,
-                status=status,
-                expiration_date=expiration_date,
-                used_licenses=used_licenses,
-                total_licenses=total_licenses,
-            ).set(percent_used)
+            percent_permissionset_used_gauge.labels(license_name=license_name, status=status).set(
+                percent_used
+            )
 
             if percent_used >= LICENSE_ALERT_THRESHOLD_PERCENT:
                 breached_licenses[f"permset_license:{license_name}"] = {
@@ -215,6 +217,9 @@ def get_salesforce_licenses(sf):
         total_usage_based_entitlements_licenses_gauge.labels(license_name=license_name).set(
             total_licenses
         )
+        expires = sf_timestamp_seconds(expiration_date)
+        if expires is not None:
+            usage_based_entitlement_expiration_gauge.labels(license_name=license_name).set(expires)
         if used_licenses:
             used_usage_based_entitlements_licenses_gauge.labels(license_name=license_name).set(
                 used_licenses
@@ -222,12 +227,9 @@ def get_salesforce_licenses(sf):
 
         if total_licenses != 0 and used_licenses is not None:
             percent_used = (used_licenses / total_licenses) * 100
-            percent_usage_based_entitlements_used_gauge.labels(
-                license_name=license_name,
-                expiration_date=expiration_date,
-                used_licenses=used_licenses,
-                total_licenses=total_licenses,
-            ).set(percent_used)
+            percent_usage_based_entitlements_used_gauge.labels(license_name=license_name).set(
+                percent_used
+            )
 
             if percent_used >= LICENSE_ALERT_THRESHOLD_PERCENT:
                 breached_licenses[f"usage_entitlement:{license_name}"] = {

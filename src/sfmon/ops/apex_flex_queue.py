@@ -48,12 +48,17 @@ def monitor_apex_flex_queue(sf):
         # Clear existing Prometheus gauge labels
         apex_flex_queue.clear()
 
-        if results:
-            for record in results:
-                apex_flex_queue.labels(id=record["Id"], apex_class_id=record["ApexClassId"]).set(1)
-        else:
+        # One series per Apex class, not per job: job IDs as labels started a
+        # new series for every job that entered the queue.
+        class_counts = {}
+        for record in results:
+            class_id = record["ApexClassId"]
+            class_counts[class_id] = class_counts.get(class_id, 0) + 1
+        for class_id, count in class_counts.items():
+            apex_flex_queue.labels(apex_class_id=class_id).set(count)
+        if not class_counts:
             # Emit a 0-valued series when no records are found
-            apex_flex_queue.labels(id="none", apex_class_id="none").set(0)
+            apex_flex_queue.labels(apex_class_id="none").set(0)
 
         queue_depth = len(results)
         percentage = (queue_depth / FLEX_QUEUE_LIMIT) * 100
