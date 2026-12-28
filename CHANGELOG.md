@@ -1,5 +1,17 @@
 # Changelog
 
+## [7.1.0](https://github.com/mcarvin8/sfmon/compare/v7.0.2...v7.1.0) (2026-12-28)
+
+
+### Features
+
+* guard against high-cardinality labels in tests and at runtime ([#147](https://github.com/mcarvin8/sfmon/issues/147)) ([8c886fc](https://github.com/mcarvin8/sfmon/commit/8c886fcc95ca0541246b895e2d9050ebbb63923e))
+
+
+### Bug Fixes
+
+* make three dashboard filters work in every org and year ([#145](https://github.com/mcarvin8/sfmon/issues/145)) ([c6c6002](https://github.com/mcarvin8/sfmon/commit/c6c6002a183b83f7516838ee5f06e6135057f02f))
+
 ## [7.0.2](https://github.com/mcarvin8/sfmon/compare/v7.0.1...v7.0.2) (2026-12-28)
 
 
