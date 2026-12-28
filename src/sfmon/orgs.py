@@ -193,6 +193,7 @@ def build_connections():
         try:
             connections[org_name] = connect_org(org_name)
             logger.info("Connected to org '%s' (%s)", org_name, source)
+            _record_instance(org_name, connections[org_name])
         except Exception as e:
             logger.error(
                 "Failed to connect to org '%s' via %s: %s. Skipping this org for now.",
@@ -210,6 +211,20 @@ def build_connections():
 
 def _set_connected(org_name, connected):
     self_metrics.org_connected_gauge.labels(org=org_name).set(1 if connected else 0)
+
+
+def _record_instance(org_name, connection):
+    """Publish the instance URL of org_name's connection in sfmon_org_info.
+
+    Dashboards join on it to build record links that open in the right org.
+    A connection without a host string (as in tests) leaves the gauge alone.
+    """
+    host = getattr(connection, "sf_instance", None)
+    if not isinstance(host, str) or not host:
+        return
+    self_metrics.org_info_gauge.replace_org(
+        [({"instance_url": f"https://{host}"}, 1)], org=org_name
+    )
 
 
 def _record_login(org_name, ok, reauth=False):
@@ -249,6 +264,7 @@ def connect_missing():
             _connections[org_name] = connection
         _set_connected(org_name, True)
         _record_login(org_name, True)
+        _record_instance(org_name, connection)
         logger.info("Connected to org '%s' (%s) after an earlier failed login", org_name, source)
         connected[org_name] = connection
     return connected
@@ -287,5 +303,6 @@ def reconnect(org_name, stale=None):
         with _connections_lock:
             _connections[org_name] = connection
         _record_login(org_name, True, reauth=True)
+        _record_instance(org_name, connection)
         logger.info("Re-authenticated to org '%s'.", org_name)
         return connection
